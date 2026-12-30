@@ -11,7 +11,7 @@
 - **Nhóm huyệt kinh điển**: Tứ tổng, Ngũ du, Nguyên – Lạc, Khích, Bối du – Mộ, Hạ hợp, Bát hội, Bát mạch giao hội…
 - **Video hướng dẫn xác định huyệt**: mỗi hồ sơ huyệt kèm video YouTube tham khảo (phát ngay trong ứng dụng hoặc mở trên YouTube).
 - **Cổ đồ đường kinh**: mỗi kinh mạch có ảnh cổ đồ minh hoạ đường kinh (bấm để phóng to) kèm lộ trình và danh sách huyệt.
-- **Bản đồ định vị từng huyệt**: mỗi hồ sơ huyệt có sơ đồ định vị riêng — điểm đỏ là huyệt đang xem, các huyệt lân cận quanh vùng được ghi mã; chạm vào tên huyệt trên sơ đồ để mở hồ sơ huyệt đó.
+- **Bản đồ định vị từng huyệt (tiếng Việt)**: mỗi hồ sơ huyệt có sơ đồ định vị riêng — điểm đỏ là huyệt đang xem; các huyệt quanh vùng ghi **tên tiếng Việt**, tô màu theo kinh; chạm vào tên huyệt trên sơ đồ để mở hồ sơ huyệt đó. Ở các sơ đồ vùng thân dày đặc, tên tiếng Việt ưu tiên cho kinh đang xem, huyệt các kinh khác giữ mã nhỏ và luôn có tên tiếng Việt khi chạm/giữ.
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -26,7 +26,7 @@
 | `data/trieu-chung.js` | 59 nhóm triệu chứng gộp từ 141 mục chỉ định gốc |
 | `data/video.js` | Video YouTube hướng dẫn xác định huyệt (tối đa 3 video mỗi huyệt) |
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
-| `data/maps.js` | Sơ đồ định vị SVG cho từng huyệt (374 sơ đồ, liên kết nội bộ giữa các huyệt) |
+| `data/maps.js` | Sơ đồ định vị SVG cho từng huyệt — nhãn tên huyệt tiếng Việt (374 sơ đồ, liên kết nội bộ giữa các huyệt) |
 | `data/media.js` | Danh mục ảnh cổ đồ đường kinh |
 | `data/img/` | Ảnh định vị Atlas NRICM 2020, sơ đồ Lãn Ông Bí Pháp và cổ đồ 14 kinh (`data/img/kinh/`) |
 
@@ -77,7 +77,8 @@ python tools/parse_nhom.py
 python tools/merge.py              # hợp nhất -> data/*.js
 python tools/harvest_youtube.py    # tìm video YouTube cho từng huyệt
 python tools/build_videos.py       # chọn video -> data/video.js
-python tools/harvest_vmd_maps.py   # tách sơ đồ định vị SVG -> data/maps.js
+python tools/harvest_vmd_maps.py   # tách sơ đồ định vị SVG -> sources/maps_raw.json
+node tools/relabel_maps.js         # (Node + Chrome) ghi nhãn tiếng Việt lên sơ đồ -> data/maps.js
 python tools/harvest_kinh_charts.py # tải cổ đồ đường kinh -> data/img/kinh + data/media.js
 ```
 

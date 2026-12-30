@@ -11,7 +11,7 @@ import os, re, json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "sources")
 VMD = os.path.join(SRC, "vmd")
-OUT = os.path.join(ROOT, "data", "maps.js")
+OUT = os.path.join(SRC, "maps_raw.json")  # raw sanitized SVGs (codes as labels); relabel_maps.py -> data/maps.js
 
 
 def main():
@@ -62,7 +62,7 @@ def main():
         maps[code] = svg
 
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("window.HUYET_MAPS=%s;\n" % json.dumps(maps, ensure_ascii=False, separators=(",", ":")))
+        json.dump(maps, f, ensure_ascii=False)
     print("maps:", len(maps), "missing pages:", len(missing), missing[:10])
     print("size: %.2f MB" % (os.path.getsize(OUT) / 1e6))
     # coverage against merged points

@@ -658,7 +658,7 @@
     if (mapSvg) {
       aside += '<section class="card pt-map"><div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>Bản đồ định vị trên sơ đồ kinh</h2></div>' +
         '<div class="mapbox">' + mapSvg + '</div>' +
-        '<div class="note">Sơ đồ định vị huyệt (nguồn Việt Minh Đường): điểm đỏ là ' + esc(p.code + ' · ' + p.name) + '; các điểm quanh vùng là huyệt lân cận — chạm vào tên huyệt để mở hồ sơ.</div></section>';
+        '<div class="note">Sơ đồ định vị huyệt (nguồn Việt Minh Đường) — tên huyệt ghi bằng tiếng Việt, tô màu theo kinh: điểm đỏ là ' + esc(p.code + ' · ' + p.name) + '; các huyệt quanh vùng có thể chạm để mở hồ sơ.</div></section>';
     }
 
     // ---- video hướng dẫn xác định (YouTube) (aside)
@@ -868,7 +868,7 @@
     if (chart) {
       html += '<section class="card kinh-chart"><div class="card-h"><span class="card-ic">' + IC.book + '</span><h2>Cổ đồ đường kinh</h2></div>' +
         '<div class="chartbox" id="chartBox"><img id="kinhChart" src="' + esc(chart) + '" alt="' + esc('Cổ đồ ' + kn.ten) + '" loading="lazy"></div>' +
-        '<div class="note">Cổ đồ đường kinh ' + esc(kn.tenDay) + ' (nguồn Việt Minh Đường). Chạm vào ảnh để phóng to.</div></section>';
+        '<div class="note">Cổ đồ đường kinh ' + esc(kn.tenDay) + ' (nguồn Việt Minh Đường — cổ đồ chú giải bằng chữ Hán; tên huyệt tiếng Việt xem ở danh sách bên dưới và bản đồ định vị của từng huyệt). Chạm vào ảnh để phóng to.</div></section>';
     }
     if (pts.length && pts[0].loTrinh) {
       html += '<section class="card kinh-route"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Lộ trình kinh mạch</h2></div><p>' + esc(pts[0].loTrinh) + '</p></section>';
