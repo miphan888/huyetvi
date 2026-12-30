@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Huyệt Vị · Từ điển huyệt đạo Đông y</title>
-<meta name="description" content="Tra cứu toàn bộ 361 kinh huyệt và 13 kỳ huyệt: vị trí, giải phẫu, chủ trị, kỹ thuật châm cứu, phối huyệt, phác đồ Bộ Y tế và nhóm huyệt theo triệu chứng bệnh.">
+<meta name="description" content="Tra cứu toàn bộ 361 kinh huyệt và 13 kỳ huyệt: vị trí, giải phẫu, chủ trị, kỹ thuật châm cứu, phối huyệt, phác đồ Bộ Y tế, cổ đồ đường kinh, bản đồ định vị và video hướng dẫn.">
 <meta name="theme-color" content="#f3f5f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,6 +21,29 @@
 
 <div class="deck" id="deck">
   <div class="app" id="shell">
+
+    <!-- desktop top bar (hidden on phones) -->
+    <header class="topbar" id="topbar">
+      <div class="tb-in">
+        <a class="nav-brand" href="#/"><span class="nav-logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M16 3.5a6.25 6.25 0 0 1 0 12.5 6.25 6.25 0 0 0 0 12.5"/><circle cx="16" cy="9.75" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="22.25" r="2" fill="currentColor" stroke="none"/></svg></span><span>Huyệt Vị</span></a>
+        <nav class="tb-tabs" id="tbTabs" aria-label="Mục lục">
+          <a href="#/" data-tab="home">Tìm kiếm</a>
+          <a href="#/huyet" data-tab="huyet">Huyệt</a>
+          <a href="#/trieu-chung" data-tab="trieu-chung">Triệu chứng</a>
+          <a href="#/benh" data-tab="benh">Bệnh &amp; phác đồ</a>
+          <a href="#/nhom" data-tab="nhom">Nhóm kinh điển</a>
+          <a href="#/kinh" data-tab="kinh">Kinh mạch</a>
+        </nav>
+        <div class="tb-search" id="barSearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="qBar" type="search" placeholder="Tìm huyệt, mã, triệu chứng, bệnh…" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">
+          <div class="sug" id="sugBar" hidden></div>
+        </div>
+        <button class="nav-btn" id="themeBtnD" type="button" aria-label="Đổi giao diện sáng tối">☾</button>
+      </div>
+    </header>
+
+    <!-- mobile nav (hidden on desktop) -->
     <header class="nav" id="nav"></header>
     <main id="app" tabindex="-1"></main>
     <nav class="tabbar" id="tabbar" aria-label="Điều hướng chính">
@@ -61,6 +84,8 @@
 <script src="data/trieu-chung.js"></script>
 <script src="data/meta.js"></script>
 <script src="data/video.js"></script>
+<script src="data/media.js"></script>
+<script src="data/maps.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

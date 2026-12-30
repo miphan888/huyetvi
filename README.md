@@ -10,6 +10,8 @@
 - **Bệnh & phác đồ Bộ Y tế** (27 bệnh, 59 thể) kèm danh sách huyệt và đoạn trích nguyên văn.
 - **Nhóm huyệt kinh điển**: Tứ tổng, Ngũ du, Nguyên – Lạc, Khích, Bối du – Mộ, Hạ hợp, Bát hội, Bát mạch giao hội…
 - **Video hướng dẫn xác định huyệt**: mỗi hồ sơ huyệt kèm video YouTube tham khảo (phát ngay trong ứng dụng hoặc mở trên YouTube).
+- **Cổ đồ đường kinh**: mỗi kinh mạch có ảnh cổ đồ minh hoạ đường kinh (bấm để phóng to) kèm lộ trình và danh sách huyệt.
+- **Bản đồ định vị từng huyệt**: mỗi hồ sơ huyệt có sơ đồ định vị riêng — điểm đỏ là huyệt đang xem, các huyệt lân cận quanh vùng được ghi mã; chạm vào tên huyệt trên sơ đồ để mở hồ sơ huyệt đó.
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -24,7 +26,9 @@
 | `data/trieu-chung.js` | 59 nhóm triệu chứng gộp từ 141 mục chỉ định gốc |
 | `data/video.js` | Video YouTube hướng dẫn xác định huyệt (tối đa 3 video mỗi huyệt) |
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
-| `data/img/` | Ảnh định vị Atlas NRICM 2020 và sơ đồ định vị Lãn Ông Bí Pháp |
+| `data/maps.js` | Sơ đồ định vị SVG cho từng huyệt (374 sơ đồ, liên kết nội bộ giữa các huyệt) |
+| `data/media.js` | Danh mục ảnh cổ đồ đường kinh |
+| `data/img/` | Ảnh định vị Atlas NRICM 2020, sơ đồ Lãn Ông Bí Pháp và cổ đồ 14 kinh (`data/img/kinh/`) |
 
 ## Cách dùng
 
@@ -33,7 +37,7 @@
 3. Hoặc đưa lên bất kỳ dịch vụ lưu trữ tĩnh nào (GitHub Pages, Cloudflare Pages, Netlify…) — ứng dụng không cần máy chủ.
 4. Trên iPhone/iPad: mở bằng Safari → nút **Chia sẻ** → **Thêm vào MH chính** để chạy toàn màn hình như một ứng dụng.
 
-Giao diện tối ưu cho điện thoại (thanh tab dưới, cử chỉ chạm, ảnh vuốt ngang); trên máy tính, ứng dụng hiển thị trong khung điện thoại căn giữa.
+Giao diện có hai bố cục riêng: trên điện thoại là giao diện ứng dụng (thanh tab dưới, cử chỉ chạm, ảnh vuốt ngang); trên máy tính là bố cục rộng toàn trang với thanh trên cùng (logo, mục lục ngang, ô tìm kiếm), lưới nhiều cột và cột thông tin dính bên cạnh ở trang huyệt.
 
 Trên Windows có sẵn `Open Huyet Vi.bat` để mở ứng dụng trong cửa sổ Chrome riêng.
 
@@ -55,6 +59,7 @@ Dữ liệu được tổng hợp từ các nguồn tiếng Việt có đối ch
 - **bacsiduy.vn** — Thư viện huyệt vị 361, Bác sĩ Lê Trọng Duy (hiệu đính 29/10/2026).
 - **Việt Minh Đường** — Bách khoa toàn thư 20 kinh mạch.
 - **Lãn Ông Bí Pháp** — Danh mục 361 huyệt vị.
+- **Cổ đồ đường kinh và sơ đồ định vị huyệt**: Việt Minh Đường (Bách khoa toàn thư 20 kinh mạch).
 - Ảnh định vị: **Atlas of Acupuncturology, NRICM 2020** (dữ liệu mở của National Research Institute of Chinese Medicine, Đài Loan).
 
 ## Dựng lại dữ liệu
@@ -72,6 +77,8 @@ python tools/parse_nhom.py
 python tools/merge.py              # hợp nhất -> data/*.js
 python tools/harvest_youtube.py    # tìm video YouTube cho từng huyệt
 python tools/build_videos.py       # chọn video -> data/video.js
+python tools/harvest_vmd_maps.py   # tách sơ đồ định vị SVG -> data/maps.js
+python tools/harvest_kinh_charts.py # tải cổ đồ đường kinh -> data/img/kinh + data/media.js
 ```
 
 Muốn thêm một nhóm triệu chứng: sửa `tools/symptoms_map.py` rồi chạy lại `merge.py`.
