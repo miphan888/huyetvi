@@ -10,7 +10,6 @@
   var META = window.HUYET_META || { counts: {}, nguon: [], phacDo: {} };
   var VIDEO = window.HUYET_VIDEO || {};
   var MEDIA = window.HUYET_MEDIA || { kinh: {} };
-  var MAPS = window.HUYET_MAPS || {};
 
   // ------------------------------------------------------------------ data maps
   var byId = new Map(), kinhBy = new Map(), benhBy = new Map(), nhomBy = new Map(), tcBy = new Map();
@@ -691,12 +690,27 @@
         (imgs.length > 1 ? '<div class="gdots" id="gdots">' + imgs.map(function (_, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
     }
 
-    // ---- bản đồ định vị trên sơ đồ kinh (SVG nguồn Việt Minh Đường) (aside)
-    var mapSvg = MAPS[p.id] || '';
-    if (mapSvg) {
-      aside += '<section class="card pt-map"><div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>Bản đồ định vị trên sơ đồ kinh</h2></div>' +
-        '<div class="mapbox">' + mapSvg + '</div>' +
-        '<div class="note">Sơ đồ định vị huyệt (nguồn Việt Minh Đường) — tên huyệt ghi bằng tiếng Việt, tô màu theo kinh: điểm đỏ là ' + esc(p.code + ' · ' + p.name) + '; các huyệt quanh vùng có thể chạm để mở hồ sơ.</div></section>';
+    // ---- ảnh nguồn: sơ đồ đường kinh của kinh chứa huyệt
+    var kinhImg = (MEDIA.kinhVn || {})[p.k] || '';
+    var kinhCo = (MEDIA.kinh || {})[p.k] || '';
+    if (kinhImg || kinhCo) {
+      aside += '<section class="card pt-kinhmap"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Sơ đồ đường kinh</h2></div>' +
+        '<div class="chartbox" id="ptKinhBox"><img id="ptKinhImg" src="' + esc(kinhImg || kinhCo) + '" alt="' + esc('Sơ đồ đường kinh ' + (kn.ten || '')) + '" loading="lazy"></div>' +
+        '<div class="note">' + esc(kn.ten || '') + ' — <a href="#/kinh/' + esc(p.k) + '">xem cả kinh</a>. Chạm vào ảnh để phóng to.</div></section>';
+    }
+
+    // ---- kỳ huyệt chưa có ảnh Atlas: dùng ảnh minh hoạ vùng (khoanh sáng)
+    if (!imgs.length) {
+      var fbKey = (typeof REGION_OF_POINT !== 'undefined' && REGION_OF_POINT[p.id]) || '';
+      var fbReg = fbKey ? regionBy(fbKey) : null;
+      if (fbReg) {
+        var fbHot = (HOT[fbKey] || []).filter(function (h) { return h.c === p.id; })[0];
+        aside += '<section class="card pt-regionmap"><div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>Vị trí trên bản đồ vùng</h2></div>' +
+          '<div class="bpmapimg"><img src="images/bp/' + esc(fbKey) + '.jpg" alt="' + esc('Bản đồ vùng ' + fbReg.ten) + '">' +
+          (fbHot ? '<span class="bphot sel static" style="left:' + (fbHot.x * 100).toFixed(2) + '%;top:' + (fbHot.y * 100).toFixed(2) + '%;width:' +
+            (fbHot.w * 100).toFixed(2) + '%;height:' + (fbHot.h * 100).toFixed(2) + '%"></span>' : '') +
+          '</div><div class="note">' + esc(fbReg.ten) + ' — <a href="#/bo-phan/' + esc(fbKey) + '">mở bản đồ vùng</a>.</div></section>';
+      }
     }
 
     // ---- video hướng dẫn xác định (YouTube) (aside)
@@ -857,7 +871,12 @@
 
     // gallery behaviour
     if (imgs.length) {
-      var scroller = document.getElementById('gscroll');
+      var pkBox = document.getElementById('ptKinhBox');
+    if (pkBox) {
+      var pkImg = document.getElementById('ptKinhImg');
+      pkBox.addEventListener('click', function () { if (pkImg.naturalWidth) openLB(pkImg.src, pkImg.alt, pkImg.alt); });
+    }
+    var scroller = document.getElementById('gscroll');
       var imgsEls = scroller.querySelectorAll('.gimg');
       imgsEls.forEach(function (box) {
         var im = box.querySelector('img');

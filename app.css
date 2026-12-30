@@ -798,3 +798,6 @@ html[data-theme="dark"] .bphot.sel::after{background:rgba(111,218,173,.28);box-s
   .bpmapimg{border-radius:12px}
   .bphot{margin:-7px}
 }
+
+.bphot.static{pointer-events:none}
+.pt-kinhmap .chartbox{cursor:zoom-in}
