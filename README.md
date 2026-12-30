@@ -1,0 +1,72 @@
+# Huyệt Vị — Từ điển huyệt đạo Đông y
+
+Ứng dụng tra cứu huyệt vị Đông y bằng tiếng Việt, chạy trực tiếp trong trình duyệt, không cần cài đặt và không cần kết nối mạng. Toàn bộ dữ liệu nằm sẵn trong thư mục `data/`.
+
+## Tính năng
+
+- **374 huyệt** (361 kinh huyệt + 13 kỳ huyệt) với hồ sơ chi tiết: vị trí (chuẩn WHO) và mẹo lấy huyệt, giải phẫu, giải nghĩa tên, công năng, chủ trị, kỹ thuật châm cứu, lưu ý an toàn, phối huyệt cổ phương, khảo chứng – kinh điển, ảnh định vị.
+- **Tìm kiếm dự đoán tiếng Việt**: gõ có dấu hoặc không dấu, viết liền, mã huyệt, pinyin, Hán tự, tên gọi khác, tên kinh, triệu chứng hoặc bệnh; chịu lỗi gõ sai một ký tự.
+- **Nhóm huyệt theo triệu chứng** (59 nhóm: đau đầu, mất ngủ, đau cổ vai gáy, tăng huyết áp, đau bụng kinh…).
+- **Bệnh & phác đồ Bộ Y tế** (27 bệnh, 59 thể) kèm danh sách huyệt và đoạn trích nguyên văn.
+- **Nhóm huyệt kinh điển**: Tứ tổng, Ngũ du, Nguyên – Lạc, Khích, Bối du – Mộ, Hạ hợp, Bát hội, Bát mạch giao hội…
+- **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
+- Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
+
+## Dữ liệu
+
+| Tệp | Nội dung |
+|---|---|
+| `data/kinh.js` | 14 kinh mạch (12 kinh chính + Nhâm + Đốc) và kỳ huyệt: tên, tạng phủ, số huyệt, ngũ hành, giờ vượng |
+| `data/huyet.js` | 374 huyệt: mã, tên, Hán tự, pinyin, tên khác, kinh, vùng, ngũ hành, giờ vượng, học vị, chuẩn cốt độ, vị trí, giải phẫu, công năng, chủ trị, chỉ định, kỹ thuật, an toàn, phối huyệt, khảo chứng, trích dẫn kinh điển, lộ trình kinh, ảnh, tham chiếu |
+| `data/benh.js` | 27 bệnh – 59 thể theo hướng dẫn chẩn đoán & điều trị YHCT của Bộ Y tế (5013/QĐ-BYT, 3991/QĐ-BYT) |
+| `data/nhom.js` | 10 nhóm huyệt kinh điển |
+| `data/trieu-chung.js` | 59 nhóm triệu chứng gộp từ 141 mục chỉ định gốc |
+| `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
+| `data/img/` | Ảnh định vị Atlas NRICM 2020 và sơ đồ định vị Lãn Ông Bí Pháp |
+
+## Cách dùng
+
+1. Tải toàn bộ thư mục về máy.
+2. Mở `index.html` bằng trình duyệt (Chrome, Edge, Cốc Cốc, Safari…).
+3. Hoặc đưa lên bất kỳ dịch vụ lưu trữ tĩnh nào (GitHub Pages, Cloudflare Pages, Netlify…) — ứng dụng không cần máy chủ.
+
+Trên Windows có sẵn `Open Huyet Vi.bat` để mở ứng dụng trong cửa sổ Chrome riêng.
+
+## Cấu trúc
+
+```
+index.html, app.css, app.js   giao diện, định tuyến, tìm kiếm (JavaScript thuần)
+data/*.js                     dữ liệu cho ứng dụng (window.HUYET_*)
+data/img/                     ảnh huyệt
+tools/                        script thu thập – phân tích – hợp nhất dữ liệu (Python)
+```
+
+## Nguồn dữ liệu
+
+Dữ liệu được tổng hợp từ các nguồn tiếng Việt có đối chiếu chuẩn WHO và hướng dẫn của Bộ Y tế:
+
+- **bacsiduy.vn** — Thư viện huyệt vị 361, Bác sĩ Lê Trọng Duy (hiệu đính 29/10/2026).
+- **Việt Minh Đường** — Bách khoa toàn thư 20 kinh mạch.
+- **Lãn Ông Bí Pháp** — Danh mục 361 huyệt vị.
+- Ảnh định vị: **Atlas of Acupuncturology, NRICM 2020** (dữ liệu mở của National Research Institute of Chinese Medicine, Đài Loan).
+
+## Dựng lại dữ liệu
+
+Các script trong `tools/` chạy từ thư mục gốc của dự án:
+
+```bash
+python tools/harvest_vmd.py        # tải trang huyệt Việt Minh Đường
+python tools/harvest_lanong.py     # tải trang huyệt Lãn Ông
+python tools/harvest_nhom.py       # tải trang nhóm huyệt
+python tools/harvest_images.py     # tải ảnh định vị
+python tools/parse_vmd.py          # phân tích HTML -> JSON
+python tools/parse_lanong.py
+python tools/parse_nhom.py
+python tools/merge.py              # hợp nhất -> data/*.js
+```
+
+Muốn thêm một nhóm triệu chứng: sửa `tools/symptoms_map.py` rồi chạy lại `merge.py`.
+
+## Miễn trừ
+
+Thông tin chỉ phục vụ tra cứu và học tập, không thay thế việc khám, chẩn đoán và chỉ định của bác sĩ. Không tự châm cứu tại nhà.

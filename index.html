@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Huyệt Vị · Từ điển huyệt đạo Đông y</title>
+<meta name="description" content="Tra cứu toàn bộ 361 kinh huyệt và 13 kỳ huyệt: vị trí, giải phẫu, chủ trị, kỹ thuật châm cứu, phối huyệt, phác đồ Bộ Y tế và nhóm huyệt theo triệu chứng bệnh.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#/" aria-label="Huyệt Vị – trang chính">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 3a6.5 6.5 0 0 1 0 13 6.5 6.5 0 0 0 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="9.5" r="2.1" fill="currentColor"/><circle cx="16" cy="22.5" r="2.1" fill="currentColor"/></svg>
+    <span class="brand-t">Huyệt Vị</span><span class="brand-s">Đông y · Kinh lạc</span>
+  </a>
+  <div class="bar-search" id="barSearch">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="qBar" type="search" placeholder="Tìm huyệt, mã, triệu chứng, bệnh…" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm">
+    <kbd>/</kbd>
+    <div class="sug" id="sugBar" role="listbox" hidden></div>
+  </div>
+  <nav class="tabs" aria-label="Mục lục">
+    <a href="#/huyet" data-tab="huyet">Huyệt</a>
+    <a href="#/trieu-chung" data-tab="trieu-chung">Triệu chứng</a>
+    <a href="#/benh" data-tab="benh">Bệnh &amp; phác đồ</a>
+    <a href="#/nhom" data-tab="nhom">Nhóm kinh điển</a>
+    <a href="#/kinh" data-tab="kinh">Kinh mạch</a>
+  </nav>
+  <button class="tbtn" id="themeBtn" type="button" title="Sáng / tối" aria-label="Đổi giao diện sáng tối"></button>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="foot">
+  <div class="foot-in" id="foot"></div>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" aria-label="Đóng">×</button></div>
+
+<script src="data/kinh.js"></script>
+<script src="data/huyet.js"></script>
+<script src="data/benh.js"></script>
+<script src="data/nhom.js"></script>
+<script src="data/trieu-chung.js"></script>
+<script src="data/meta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
