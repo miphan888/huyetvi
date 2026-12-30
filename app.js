@@ -8,6 +8,7 @@
   var NHOM = window.HUYET_NHOM || [];
   var TC = window.HUYET_TRIEU_CHUNG || [];
   var META = window.HUYET_META || { counts: {}, nguon: [], phacDo: {} };
+  var VIDEO = window.HUYET_VIDEO || {};
 
   // ------------------------------------------------------------------ data maps
   var byId = new Map(), kinhBy = new Map(), benhBy = new Map(), nhomBy = new Map(), tcBy = new Map();
@@ -66,7 +67,9 @@
     doc: svg('<path d="M7 3.5h6.6L18 7.9V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M13.4 3.5V8H18"/><path d="M9 12.4h6M9 15.8h4"/>'),
     star: svg('<path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z"/>'),
     grid: svg('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
-    clipboard: svg('<rect x="5" y="4.6" width="14" height="15.4" rx="3"/><path d="M9 3.6h6v2.8H9z"/><path d="M12 10v5.4M9.3 12.7h5.4"/>')
+    clipboard: svg('<rect x="5" y="4.6" width="14" height="15.4" rx="3"/><path d="M9 3.6h6v2.8H9z"/><path d="M12 10v5.4M9.3 12.7h5.4"/>'),
+    video: svg('<rect x="3" y="5" width="18" height="14" rx="4.2"/><path d="M10 9.1v5.8l5-2.9-5-2.9Z" fill="currentColor" stroke="none"/>'),
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.4v13.2L19 12 8.5 5.4Z" fill="currentColor"/></svg>'
   };
 
   // ------------------------------------------------------------------ text helpers
@@ -431,6 +434,40 @@
   }
   lb.addEventListener('click', function () { lb.hidden = true; lb.querySelector('img').src = ''; });
 
+  // video modal (YouTube nocookie embed)
+  var vmodal = document.createElement('div');
+  vmodal.className = 'vmodal'; vmodal.id = 'vmodal'; vmodal.hidden = true;
+  vmodal.innerHTML = '<div class="vsheet" role="dialog" aria-modal="true" aria-label="Video hướng dẫn">' +
+    '<div class="vhead"><b id="vtitle"></b><button type="button" id="vclose" aria-label="Đóng">×</button></div>' +
+    '<div class="vframe"><iframe id="vframe" src="" title="Video hướng dẫn xác định huyệt" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+    '<div class="vfoot"><a class="chip soft" id="vlink" href="#" target="_blank" rel="noopener">Mở trên YouTube ↗</a><span class="mut small">Nếu video không phát được, hãy mở trên YouTube.</span></div>' +
+    '</div>';
+  document.body.appendChild(vmodal);
+  function openVideo(id, title) {
+    document.getElementById('vtitle').textContent = title || 'Video hướng dẫn';
+    document.getElementById('vlink').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+    document.getElementById('vframe').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&playsinline=1&rel=0&modestbranding=1';
+    vmodal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeVideo() {
+    if (vmodal.hidden) return;
+    vmodal.hidden = true;
+    var f = document.getElementById('vframe');
+    f.removeAttribute('src');
+    document.body.style.overflow = '';
+  }
+  vmodal.addEventListener('click', function (ev) { if (ev.target === vmodal) closeVideo(); });
+  document.getElementById('vclose').addEventListener('click', closeVideo);
+
+  function fmtViews(n) {
+    n = +n || 0;
+    if (!n) return '';
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' Tr lượt xem';
+    if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace('.', ',') + ' N lượt xem';
+    return n + ' lượt xem';
+  }
+
   // ------------------------------------------------------------------ nav + theme
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
@@ -633,6 +670,19 @@
         (imgs.length > 1 ? '<div class="gdots" id="gdots">' + imgs.map(function (_, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
     }
 
+    // video hướng dẫn xác định (YouTube)
+    var vids = VIDEO[p.id] || [];
+    if (vids.length) {
+      var vv = '<div class="vidlist">' + vids.map(function (v) {
+        return '<button type="button" class="vid" data-vid="' + esc(v.id) + '" data-vt="' + esc(v.t) + '">' +
+          '<span class="vthumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy">' +
+          '<span class="vplay">' + IC.play + '</span>' + (v.len ? '<span class="vlen">' + esc(v.len) + '</span>' : '') + '</span>' +
+          '<span class="vmeta"><b>' + esc(v.t) + '</b><span>' + esc([v.ch, fmtViews(v.views)].filter(Boolean).join(' · ')) + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="note">Video tham khảo tự động từ YouTube — nội dung do kênh đăng tải. Chạm để xem ngay trong ứng dụng hoặc mở trên YouTube.</div>';
+      html += secCard(IC.video, 'Video hướng dẫn xác định', vv);
+    }
+
     // quick facts
     var facts = '<dl>' +
       '<dt>Mã huyệt</dt><dd>' + esc(p.code) + '</dd>' +
@@ -759,6 +809,11 @@
 
     html += '</div></div>';
     app.innerHTML = html;
+
+    // video buttons -> player modal
+    app.querySelectorAll('.vid').forEach(function (b) {
+      b.addEventListener('click', function () { openVideo(b.getAttribute('data-vid'), b.getAttribute('data-vt')); });
+    });
 
     // gallery behaviour
     if (imgs.length) {
@@ -1033,7 +1088,10 @@
 
   // keyboard shortcut: "/" goes home and focuses search
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && !lb.hidden) { lb.hidden = true; lb.querySelector('img').src = ''; return; }
+    if (ev.key === 'Escape') {
+      if (!vmodal.hidden) { closeVideo(); return; }
+      if (!lb.hidden) { lb.hidden = true; lb.querySelector('img').src = ''; return; }
+    }
     if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
       var t = ev.target, tag = (t.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;

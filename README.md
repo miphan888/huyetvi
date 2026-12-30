@@ -9,6 +9,7 @@
 - **Nhóm huyệt theo triệu chứng** (59 nhóm: đau đầu, mất ngủ, đau cổ vai gáy, tăng huyết áp, đau bụng kinh…).
 - **Bệnh & phác đồ Bộ Y tế** (27 bệnh, 59 thể) kèm danh sách huyệt và đoạn trích nguyên văn.
 - **Nhóm huyệt kinh điển**: Tứ tổng, Ngũ du, Nguyên – Lạc, Khích, Bối du – Mộ, Hạ hợp, Bát hội, Bát mạch giao hội…
+- **Video hướng dẫn xác định huyệt**: mỗi hồ sơ huyệt kèm video YouTube tham khảo (phát ngay trong ứng dụng hoặc mở trên YouTube).
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -21,6 +22,7 @@
 | `data/benh.js` | 27 bệnh – 59 thể theo hướng dẫn chẩn đoán & điều trị YHCT của Bộ Y tế (5013/QĐ-BYT, 3991/QĐ-BYT) |
 | `data/nhom.js` | 10 nhóm huyệt kinh điển |
 | `data/trieu-chung.js` | 59 nhóm triệu chứng gộp từ 141 mục chỉ định gốc |
+| `data/video.js` | Video YouTube hướng dẫn xác định huyệt (tối đa 3 video mỗi huyệt) |
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
 | `data/img/` | Ảnh định vị Atlas NRICM 2020 và sơ đồ định vị Lãn Ông Bí Pháp |
 
@@ -68,6 +70,8 @@ python tools/parse_vmd.py          # phân tích HTML -> JSON
 python tools/parse_lanong.py
 python tools/parse_nhom.py
 python tools/merge.py              # hợp nhất -> data/*.js
+python tools/harvest_youtube.py    # tìm video YouTube cho từng huyệt
+python tools/build_videos.py       # chọn video -> data/video.js
 ```
 
 Muốn thêm một nhóm triệu chứng: sửa `tools/symptoms_map.py` rồi chạy lại `merge.py`.
