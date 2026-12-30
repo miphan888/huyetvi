@@ -377,11 +377,11 @@ html[data-theme="dark"] .pt-hero{background:linear-gradient(160deg,var(--brand-s
   .pt-hero h1{font-size:38px}
   .gshot .gimg{height:270px}
   .mapbox svg.vmdmap{max-width:100%}
-  .kinh-top{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px 22px;align-items:start}
+  .kinh-top{display:grid;grid-template-columns:420px minmax(0,1fr);gap:16px 22px;align-items:start}
   .kinh-top .pt-hero{grid-column:1/-1;padding:24px 26px 20px}
-  .kinh-top .kinh-chart{margin:0}
+  .kinh-top .kinh-chart{margin:0;grid-column:1}
+  .kinh-top .kinh-route{grid-column:2;align-self:start}
   .chartbox img{max-width:100%}
-  .kinh-top .kinh-route{align-self:start}
   .sug{max-height:min(64vh,520px)}
 }
 

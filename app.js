@@ -857,6 +857,7 @@
     if (!kn) return notFound('Không tìm thấy kinh ' + k);
     setNav('sub', kn.ten);
     var pts = PTS_BY_KINH.get(k) || [];
+    var chartVn = (MEDIA.kinhVn || {})[k] || '';
     var chart = (MEDIA.kinh || {})[k] || '';
     var html = '<div class="page kinhpage"><div class="kinh-top">' +
       '<section class="pt-hero"><div class="pt-kicker"><span class="pt-code">' + esc(kn.k) + '</span>' +
@@ -865,10 +866,15 @@
       '<div class="pt-tags">' + badge(kn.so + ' huyệt', 'jade') +
       (kn.amDuong ? badge('Thuộc ' + kn.amDuong + ' · ' + kn.tayChan) : '') +
       (kn.gio ? badge(kn.gio, 'gold') : '') + '</div></section>';
+    if (chartVn) {
+      html += '<section class="card kinh-chart"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Sơ đồ đường kinh (tiếng Việt)</h2></div>' +
+        '<div class="chartbox" id="chartBox"><img id="kinhChart" src="' + esc(chartVn) + '" alt="' + esc('Sơ đồ đường kinh ' + kn.ten + ' (tiếng Việt)') + '" loading="lazy"></div>' +
+        '<div class="note">Sơ đồ đường kinh ' + esc(kn.ten) + ' — tên huyệt ghi bằng tiếng Việt trên hình (nguồn iteracarevn.com). Chạm vào ảnh để phóng to.</div></section>';
+    }
     if (chart) {
       html += '<section class="card kinh-chart"><div class="card-h"><span class="card-ic">' + IC.book + '</span><h2>Cổ đồ đường kinh</h2></div>' +
-        '<div class="chartbox" id="chartBox"><img id="kinhChart" src="' + esc(chart) + '" alt="' + esc('Cổ đồ ' + kn.ten) + '" loading="lazy"></div>' +
-        '<div class="note">Cổ đồ đường kinh ' + esc(kn.tenDay) + ' (nguồn Việt Minh Đường — cổ đồ chú giải bằng chữ Hán; tên huyệt tiếng Việt xem ở danh sách bên dưới và bản đồ định vị của từng huyệt). Chạm vào ảnh để phóng to.</div></section>';
+        '<div class="chartbox" id="chartBox2"><img id="kinhChart2" src="' + esc(chart) + '" alt="' + esc('Cổ đồ ' + kn.ten) + '" loading="lazy"></div>' +
+        '<div class="note">Cổ đồ khắc cổ (chữ Hán, nguồn Việt Minh Đường) — hình tham khảo thêm. Chạm vào ảnh để phóng to.</div></section>';
     }
     if (pts.length && pts[0].loTrinh) {
       html += '<section class="card kinh-route"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Lộ trình kinh mạch</h2></div><p>' + esc(pts[0].loTrinh) + '</p></section>';
@@ -876,12 +882,13 @@
     html += '</div>';
     html += '<div class="shead"><h2>Danh sách huyệt</h2><p>' + esc(pts.length) + ' huyệt theo thứ tự</p></div>' + plist(pts, '') + '</div>';
     app.innerHTML = html;
-    var ci = document.getElementById('kinhChart');
-    if (ci) {
-      var box = document.getElementById('chartBox');
+    [['kinhChart', 'chartBox', 'Sơ đồ đường kinh ' + kn.ten + ' (tiếng Việt)'], ['kinhChart2', 'chartBox2', 'Cổ đồ ' + kn.tenDay + ' — Việt Minh Đường']].forEach(function (t) {
+      var ci = document.getElementById(t[0]);
+      if (!ci) return;
+      var box = document.getElementById(t[1]);
       ci.addEventListener('error', function () { box.style.display = 'none'; });
-      box.addEventListener('click', function () { if (ci.naturalWidth) openLB(ci.src, ci.alt, 'Cổ đồ ' + kn.tenDay + ' — Việt Minh Đường'); });
-    }
+      box.addEventListener('click', function () { if (ci.naturalWidth) openLB(ci.src, ci.alt, t[2]); });
+    });
   }
 
   function viewTcList() {
@@ -1123,7 +1130,7 @@
 
   // service worker (http/https only — skip file://)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { try { r.update(); } catch (e) {} }).catch(function () {}); });
   }
 
   var qBarEl = document.getElementById('qBar');
