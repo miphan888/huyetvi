@@ -521,7 +521,7 @@
 
     html += '<div class="searchbox" id="bigSearch">' +
       '<div class="searchbar">' + IC.search +
-      '<input id="qBig" type="search" placeholder="Huyệt, mã, triệu chứng, bệnh…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm kiếm huyệt vị">' +
+      '<input id="qBig" type="search" placeholder="Tìm huyệt, mã, bệnh…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm kiếm huyệt vị">' +
       '<button class="xbtn" id="qBigX" type="button" hidden aria-label="Xoá">×</button>' +
       '<button class="go" id="qBigGo" type="button">Tìm</button></div>' +
       '<div class="sug" id="sugBig" hidden></div></div>';
@@ -540,6 +540,14 @@
       '<span class="pill"><b>' + esc(c.benh) + '</b> bệnh · phác đồ</span>' +
       '<span class="pill"><b>' + esc(c.trieuChung) + '</b> nhóm triệu chứng</span>' +
       '</div>';
+
+    // bản đồ theo bộ phận
+    if (REGIONS.length) {
+      html += '<div class="shead"><h2>Bản đồ theo bộ phận</h2><a class="more" href="#/bo-phan">Mở bản đồ →</a></div>';
+      html += '<div class="bp-chips">' + REGIONS.map(function (r) {
+        return '<a class="bp-chip" href="#/bo-phan/' + esc(r.k) + '"><b>' + esc(r.ten) + '</b><span>' + r.pts.length + ' huyệt</span></a>';
+      }).join('') + '</div>';
+    }
 
     // symptoms + benh (side by side on desktop)
     html += '<div class="home-cols"><div class="home-col">';
@@ -867,14 +875,14 @@
       (kn.amDuong ? badge('Thuộc ' + kn.amDuong + ' · ' + kn.tayChan) : '') +
       (kn.gio ? badge(kn.gio, 'gold') : '') + '</div></section>';
     if (chartVn) {
-      html += '<section class="card kinh-chart"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Sơ đồ đường kinh (tiếng Việt)</h2></div>' +
-        '<div class="chartbox" id="chartBox"><img id="kinhChart" src="' + esc(chartVn) + '" alt="' + esc('Sơ đồ đường kinh ' + kn.ten + ' (tiếng Việt)') + '" loading="lazy"></div>' +
-        '<div class="note">Sơ đồ đường kinh ' + esc(kn.ten) + ' — tên huyệt ghi bằng tiếng Việt trên hình (nguồn iteracarevn.com). Chạm vào ảnh để phóng to.</div></section>';
+      html += '<section class="card kinh-chart kinh-chart-vn"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Sơ đồ đường kinh</h2></div>' +
+        '<div class="chartbox" id="chartBox"><img id="kinhChart" src="' + esc(chartVn) + '" alt="' + esc('Sơ đồ đường kinh ' + kn.ten) + '" loading="lazy"></div>' +
+        '<div class="note">Tên huyệt ghi bằng tiếng Việt trên hình. Chạm vào ảnh để phóng to.</div></section>';
     }
     if (chart) {
-      html += '<section class="card kinh-chart"><div class="card-h"><span class="card-ic">' + IC.book + '</span><h2>Cổ đồ đường kinh</h2></div>' +
+      html += '<section class="card kinh-chart kinh-chart-co"><div class="card-h"><span class="card-ic">' + IC.book + '</span><h2>Cổ đồ đường kinh</h2></div>' +
         '<div class="chartbox" id="chartBox2"><img id="kinhChart2" src="' + esc(chart) + '" alt="' + esc('Cổ đồ ' + kn.ten) + '" loading="lazy"></div>' +
-        '<div class="note">Cổ đồ khắc cổ (chữ Hán, nguồn Việt Minh Đường) — hình tham khảo thêm. Chạm vào ảnh để phóng to.</div></section>';
+        '<div class="note">Bản khắc cổ (chữ Hán, nguồn Việt Minh Đường) — tham khảo thêm. Chạm vào ảnh để phóng to.</div></section>';
     }
     if (pts.length && pts[0].loTrinh) {
       html += '<section class="card kinh-route"><div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Lộ trình kinh mạch</h2></div><p>' + esc(pts[0].loTrinh) + '</p></section>';
@@ -882,7 +890,7 @@
     html += '</div>';
     html += '<div class="shead"><h2>Danh sách huyệt</h2><p>' + esc(pts.length) + ' huyệt theo thứ tự</p></div>' + plist(pts, '') + '</div>';
     app.innerHTML = html;
-    [['kinhChart', 'chartBox', 'Sơ đồ đường kinh ' + kn.ten + ' (tiếng Việt)'], ['kinhChart2', 'chartBox2', 'Cổ đồ ' + kn.tenDay + ' — Việt Minh Đường']].forEach(function (t) {
+    [['kinhChart', 'chartBox', 'Sơ đồ đường kinh ' + kn.ten], ['kinhChart2', 'chartBox2', 'Cổ đồ ' + kn.tenDay + ' — Việt Minh Đường']].forEach(function (t) {
       var ci = document.getElementById(t[0]);
       if (!ci) return;
       var box = document.getElementById(t[1]);
@@ -1068,6 +1076,233 @@
       '<div style="margin-top:14px">' + '<a class="chip soft" href="#/">← Về trang chính</a></div></div>';
   }
 
+  // ------------------------------------------------------- bản đồ theo bộ phận
+  var REGIONS = window.HUYET_REGIONS || [];
+  var KINH_ORD = {};
+  KINH.forEach(function (k, i) { KINH_ORD[k.k] = i; });
+
+  function regionBy(k) {
+    for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].k === k) return REGIONS[i];
+    return null;
+  }
+  function regionPoints(r) {
+    return r.pts.map(function (c) { return byId.get(c); }).filter(Boolean).sort(function (a, b) {
+      var ka = KINH_ORD[a.k] == null ? 99 : KINH_ORD[a.k];
+      var kb = KINH_ORD[b.k] == null ? 99 : KINH_ORD[b.k];
+      return (ka - kb) || (a.so - b.so);
+    });
+  }
+  function injectRegionSvg(box, text, thumb) {
+    if (!box) return null;
+    box.innerHTML = text;
+    var svg = box.querySelector('svg');
+    if (!svg) return null;
+    if (thumb) svg.setAttribute('preserveAspectRatio', 'xMidYMin slice');
+    return svg;
+  }
+
+  function viewBoPhanList() {
+    setNav('sub', 'Bộ phận');
+    var html = '<div class="page bppage"><div class="phead"><h1>Bản đồ theo bộ phận</h1>' +
+      '<p>' + REGIONS.length + ' sơ đồ cơ thể · ' + P.length + ' huyệt — chạm vào điểm tròn để xem tên, vị trí, công dụng và mở trang huyệt</p></div>';
+    html += '<div class="bp-grid">';
+    REGIONS.forEach(function (r) {
+      html += '<div class="bp-card" role="link" tabindex="0" data-k="' + esc(r.k) + '">' +
+        '<div class="bp-thumb" data-thumb="' + esc(r.k) + '"></div>' +
+        '<div class="bp-meta"><h3>' + esc(r.ten) + '</h3><span>' + esc(r.pts.length) + ' huyệt · ' + esc(r.part) + '</span></div></div>';
+    });
+    html += '</div>';
+    html += '<div class="note bpsrc">Sơ đồ vùng lấy từ bộ bản đồ huyệt của Việt Minh Đường (20 kinh mạch) — giữ nguyên hình giải phẫu gốc, chỉ thay tên huyệt bằng tiếng Việt.</div>';
+    html += '</div>';
+    app.innerHTML = html;
+    REGIONS.forEach(function (r) {
+      var box = app.querySelector('[data-thumb="' + r.k + '"]');
+      injectRegionSvg(box, r.svg, true);
+    });
+    app.querySelectorAll('.bp-card').forEach(function (c) {
+      function open() { location.hash = '#/bo-phan/' + c.getAttribute('data-k'); }
+      c.addEventListener('click', open);
+      c.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } });
+    });
+  }
+
+  function bpPanelHtml(p) {
+    if (!p) {
+      return '<div class="bpp-empty"><span class="bpp-dot"></span><span class="bpp-txt">Chạm vào một điểm tròn trên hình để xem <b>tên huyệt</b>, <b>vị trí</b> và <b>công dụng</b>.</span></div>';
+    }
+    var kn = kinhBy.get(p.k) || {};
+    return '<div class="bpp-head"><span class="pcode ' + codeClass(p) + '">' + esc(p.code) + '</span>' +
+      '<span class="bpp-k">' + esc(kn.ten || '') + '</span></div>' +
+      '<h3>' + esc(p.name) + (p.han ? ' <small>' + esc(p.han) + '</small>' : '') + '</h3>' +
+      '<div class="bpp-sub">' + esc([p.pinyin, p.vung].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="bpp-row"><b>Vị trí</b><p>' + esc(p.viTri || p.viTriThem || '') + '</p></div>' +
+      '<div class="bpp-row"><b>Chủ trị</b><p>' + esc(p.chuTriNgan || (p.chiDinh || []).join(', ')) + '</p></div>' +
+      '<a class="bpp-open" href="#/huyet/' + esc(p.id) + '">Mở trang huyệt ' + esc(p.code) + ' →</a>';
+  }
+
+  // ghi tên huyệt tiếng Việt lên sơ đồ (chỗ nào chật thì để trống, chạm để xem)
+  function regionLabels(svg, on) {
+    var anchors = Array.prototype.slice.call(svg.querySelectorAll('a[href^="#/huyet/"]'));
+    anchors.forEach(function (a) {
+      if (a.__vn) { a.__vn.parentNode && a.__vn.parentNode.removeChild(a.__vn); a.__vn = null; }
+      if (!a.__codeT) a.__codeT = a.querySelector('text');
+      if (a.__codeT) a.__codeT.style.display = on ? 'none' : '';
+      a.classList.remove('lb');
+    });
+    if (!on) return 0;
+
+    var dots = [], statics = [];
+    anchors.forEach(function (a) {
+      var c = a.querySelector('circle:not(.bp-hit)') || a.querySelector('circle');
+      if (!c) return;
+      try { dots.push(c.getBBox()); } catch (e) {}
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll('text'), function (t) {
+      if (t.closest('a')) return;
+      try { statics.push(t.getBBox()); } catch (e) {}
+    });
+
+    var placed = [];
+    function clash(r) {
+      var all = dots.concat(placed, statics);
+      for (var i = 0; i < all.length; i++) {
+        var b = all[i];
+        if (!(r.x + r.width + 0.6 < b.x || b.x + b.width + 0.6 < r.x || r.y + r.height + 0.6 < b.y || b.y + b.height + 0.6 < r.y)) return true;
+      }
+      return false;
+    }
+    function near(a) {
+      var c = a.querySelector('circle:not(.bp-hit)') || a.querySelector('circle');
+      if (!c) return 99;
+      var cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), n = 0;
+      dots.forEach(function (b) {
+        var dx = (b.x + b.width / 2) - cx, dy = (b.y + b.height / 2) - cy;
+        if (dx * dx + dy * dy < 1100) n++;
+      });
+      return n;
+    }
+
+    var fs = anchors.length > 34 ? '7.6' : (anchors.length > 22 ? '8.1' : '8.6');
+    var order = anchors.slice().sort(function (a, b) { return near(a) - near(b); });
+    var OFF = [
+      [7.5, 3, 'start'], [7.5, -5.5, 'start'], [-7.5, 3, 'end'], [-7.5, -5.5, 'end'],
+      [0, 12.5, 'middle'], [0, -9.5, 'middle'],
+      [7.5, 11, 'start'], [-7.5, 11, 'end'], [7.5, -13, 'start'], [-7.5, -13, 'end'],
+      [0, 22, 'middle'], [0, -19, 'middle'], [15, 3, 'start'], [-15, 3, 'end'],
+      [15, -5.5, 'start'], [-15, -5.5, 'end']
+    ];
+    var NS = 'http://www.w3.org/2000/svg';
+    var n = 0;
+    order.forEach(function (a) {
+      var c = a.querySelector('circle:not(.bp-hit)') || a.querySelector('circle');
+      var code = a.getAttribute('href').slice(8);
+      var p = byId.get(code);
+      if (!c || !p) return;
+      var cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy');
+      var t = document.createElementNS(NS, 'text');
+      t.setAttribute('font-size', fs);
+      t.setAttribute('font-weight', '750');
+      t.setAttribute('fill', '#0f3d36');
+      t.setAttribute('stroke', '#ffffff');
+      t.setAttribute('stroke-width', '2.4');
+      t.setAttribute('paint-order', 'stroke');
+      t.setAttribute('letter-spacing', '-.15');
+      t.setAttribute('class', 'vnl');
+      t.textContent = p.name;
+      t.style.pointerEvents = 'none';
+      a.appendChild(t);
+      var box = null;
+      for (var i = 0; i < OFF.length; i++) {
+        t.setAttribute('x', cx + OFF[i][0]);
+        t.setAttribute('y', cy + OFF[i][1]);
+        t.setAttribute('text-anchor', OFF[i][2]);
+        var bb;
+        try { bb = t.getBBox(); } catch (e) { break; }
+        if (!clash(bb)) { box = bb; break; }
+      }
+      if (box) { a.__vn = t; placed.push(box); n++; }
+      else { a.removeChild(t); }
+    });
+    return n;
+  }
+
+  function viewBoPhan(k) {
+    var r = regionBy(k);
+    if (!r) return notFound('Không có bộ phận “' + k + '”');
+    setNav('sub', r.ten);
+    var pts = regionPoints(r);
+    var html = '<div class="page bppage"><div class="phead"><h1>' + esc(r.ten) + '</h1>' +
+      '<p>' + esc(r.sub) + ' · <b>' + pts.length + '</b> huyệt</p></div>';
+    html += '<div class="bp-tabs">' + REGIONS.map(function (x) {
+      return '<a class="bp-tab' + (x.k === r.k ? ' on' : '') + '" href="#/bo-phan/' + esc(x.k) + '">' + esc(x.ten) + '</a>';
+    }).join('') + '</div>';
+    html += '<div class="bp-wrap"><section class="card bp-main">' +
+      '<div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Bản đồ huyệt trong vùng</h2>' +
+      '<button type="button" class="bp-names on" id="bpNames">Hiện tên</button></div>' +
+      '<div class="mapbox bpmap" id="bpMap"></div>' +
+      '<div class="note">Chạm vào điểm tròn (hoặc tên huyệt) để xem vị trí — công dụng — và mở trang huyệt. <span class="mut" id="bpHint"></span></div>' +
+      '</section><aside class="card bp-panel" id="bpPanel">' + bpPanelHtml(null) + '</aside></div>';
+    html += '<div class="shead"><h2>Huyệt trong vùng</h2><p>' + pts.length + ' huyệt</p></div>' + plist(pts, '') + '</div>';
+    app.innerHTML = html;
+
+    var box = document.getElementById('bpMap');
+    var svg = injectRegionSvg(box, r.svg, false);
+    var panel = document.getElementById('bpPanel');
+    var btn = document.getElementById('bpNames');
+    var hint = document.getElementById('bpHint');
+    var sel = null;
+
+    function select(id) {
+      var p = byId.get(id);
+      panel.innerHTML = bpPanelHtml(p);
+      Array.prototype.forEach.call(box.querySelectorAll('a.sel'), function (a) { a.classList.remove('sel'); });
+      var a = box.querySelector('a[href="#/huyet/' + id + '"]');
+      if (a) a.classList.add('sel');
+      sel = id;
+      if (window.matchMedia('(max-width: 899px)').matches) {
+        panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    if (svg) {
+      // vùng chạm rộng hơn cho ngón tay
+      Array.prototype.forEach.call(svg.querySelectorAll('a[href^="#/huyet/"]'), function (a) {
+        var c = a.querySelector('circle');
+        var g = a.querySelector('g') || a;
+        if (c && g) {
+          var hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          hit.setAttribute('cx', c.getAttribute('cx'));
+          hit.setAttribute('cy', c.getAttribute('cy'));
+          hit.setAttribute('r', '11');
+          hit.setAttribute('fill', 'rgba(0,0,0,0)');
+          hit.setAttribute('class', 'bp-hit');
+          g.insertBefore(hit, g.firstChild);
+        }
+      });
+      box.addEventListener('click', function (ev) {
+        var a = ev.target.closest ? ev.target.closest('a[href^="#/huyet/"]') : null;
+        if (!a) return;
+        ev.preventDefault();
+        select(a.getAttribute('href').slice(8));
+      });
+      var shown = regionLabels(svg, true);
+      hint.textContent = shown ? '(' + shown + '/' + r.pts.length + ' tên hiển thị trên hình)' : '(chạm từng điểm để xem tên)';
+      btn.classList.toggle('on', true);
+      btn.addEventListener('click', function () {
+        var on = !btn.classList.contains('on');
+        btn.classList.toggle('on', on);
+        btn.textContent = on ? 'Hiện tên' : 'Ẩn tên';
+        var n = regionLabels(svg, on);
+        hint.textContent = on ? (n ? '(' + n + '/' + r.pts.length + ' tên hiển thị trên hình)' : '(chạm từng điểm để xem tên)') : '(đang hiện mã huyệt)';
+        if (sel) {
+          var a2 = box.querySelector('a[href="#/huyet/' + sel + '"]');
+          if (a2) a2.classList.add('sel');
+        }
+      });
+      btn.textContent = 'Ẩn tên';
+    }
+  }
+
   // ------------------------------------------------------------------ router
   var barBinding = null;
   function route() {
@@ -1088,6 +1323,8 @@
     else if (sec === 'benh') viewBenh(id);
     else if (sec === 'nhom' && !id) viewNhomList();
     else if (sec === 'nhom') viewNhom(id);
+    else if (sec === 'bo-phan' && !id) viewBoPhanList();
+    else if (sec === 'bo-phan') viewBoPhan(id);
     else if (sec === 'tim') viewSearch(id);
     else notFound('Đường dẫn không hợp lệ.');
 
@@ -1142,5 +1379,6 @@
   onScroll();
 
   // test hooks
-  window.__HV = { search: searchAll, norm: norm, P: P, byId: byId };
+  window.__HV = { search: searchAll, norm: norm, P: P, byId: byId, regions: REGIONS, labels: regionLabels };
+  if (window.VI_IME) { document.querySelectorAll('input[type="search"], input.bpf').forEach(function (i) { window.VI_IME.attach(i); }); }
 })();

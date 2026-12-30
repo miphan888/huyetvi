@@ -28,6 +28,8 @@
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
 | `data/maps.js` | Sơ đồ định vị SVG cho từng huyệt — nhãn tên huyệt tiếng Việt (374 sơ đồ, liên kết nội bộ giữa các huyệt) |
 | `data/media.js` | Danh mục ảnh sơ đồ đường kinh tiếng Việt và cổ đồ đường kinh |
+| `data/regions.js` | 9 bản đồ huyệt theo bộ phận (đầu–mặt, gáy, thân trước, thân sau, tay, chân) — SVG nguồn Việt Minh Đường, có liên kết tới từng huyệt |
+| `ime.js` | Bộ gõ tiếng Việt trong trang cho mọi ô tìm kiếm (Telex như Unikey + VNI, nút Telex/VNI/Tắt) |
 | `data/img/` | Ảnh định vị Atlas NRICM 2020, sơ đồ Lãn Ông Bí Pháp, cổ đồ 14 kinh (`data/img/kinh/`) và sơ đồ đường kinh tiếng Việt (`data/img/kinhvn/`) |
 
 ## Cách dùng
@@ -88,3 +90,33 @@ Muốn thêm một nhóm triệu chứng: sửa `tools/symptoms_map.py` rồi ch
 ## Miễn trừ
 
 Thông tin chỉ phục vụ tra cứu và học tập, không thay thế việc khám, chẩn đoán và chỉ định của bác sĩ. Không tự châm cứu tại nhà.
+
+## Bản đồ theo bộ phận
+
+Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ thể** lấy từ bộ bản đồ huyệt của Việt Minh Đường:
+
+| Mã | Vùng | Huyệt |
+|---|---|---|
+| `dau-mat` | Đầu – mặt (chính diện) | 44 |
+| `dinh-dau` | Đỉnh đầu – sau tai – gáy | 37 |
+| `nguc-bung` | Ngực – thượng vị – bụng dưới | 81 |
+| `lung` | Lưng – cột sống – bối du | 61 |
+| `tay-truoc` | Cánh tay – cổ tay (mặt trước) | 27 |
+| `tay-sau` | Bàn tay – cẳng tay (mu, ngoài) | 39 |
+| `chan-truoc` | Đùi – gối – cẳng chân (trước, ngoài) | 40 |
+| `chan-trong` | Mặt trong đùi – cẳng chân | 23 |
+| `ban-chan` | Bàn chân (mu & gan bàn chân) | 22 |
+
+- Giữ nguyên hình giải phẫu gốc; tên huyệt được ghi bằng tiếng Việt ngay trên hình (chỗ chật thì để trống, chạm để xem).
+- Chạm một điểm tròn → bảng bên cạnh hiện **tên, vị trí, chủ trị** và nút **Mở trang huyệt**.
+- Nút **Hiện tên / Ẩn tên** đổi giữa tên tiếng Việt và mã huyệt.
+- Dựng lại dữ liệu: `python tools/build_regions.py` (đọc `sources/maps_raw.json` → `data/regions.js`).
+
+## Bộ gõ tiếng Việt trong ô tìm kiếm
+
+`ime.js` gắn vào mọi ô tìm kiếm (ô lớn ở trang chủ, ô trên thanh trên cùng, ô lọc danh sách huyệt):
+
+- **Telex** (mặc định, như Unikey): `howpj coocs` → `hợp cốc`, `huyeejt` → `huyệt`, `ddau ddaauf` → `đau đầu`.
+- **VNI**: số 1–5 thêm dấu thanh, 6/7/8/9 thêm dấu mũ/trăng/đ, 0 bỏ dấu.
+- Nút nhỏ trong ô đổi **Telex → VNI → Tắt**; lựa chọn lưu trong `localStorage` (`huyetvi_ime`).
+- Gõ không dấu vẫn tra được như trước (tìm kiếm vốn đã bỏ dấu).
