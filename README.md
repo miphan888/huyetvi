@@ -130,4 +130,14 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
 - **Trang chủ**: khung "giấy" kép quanh ô tìm kiếm, dải số liệu 4 ô, rồi các mục *Bản đồ theo bộ phận* (9 thẻ có ảnh minh hoạ), *Triệu chứng phổ biến*, *14 Đường kinh mạch*, *Bệnh & Phác đồ*, *Huyệt đặc hiệu khuyên dùng*.
 - **Danh sách huyệt**: thẻ có ảnh minh hoạ vùng + tên + mã + kinh/vùng + vị trí + chủ trị; nhóm theo chữ cái A–Z với dải chữ cái bên phải để nhảy nhanh.
 - **Bộ phận**: tiêu đề giữa trang + công tắc **Mặt trước / Mặt sau** + danh sách vùng có ảnh thu nhỏ.
-- **Minh hoạ vùng**: 9 ảnh `images/bp/<mã>.jpg` (320 px, ~160 KB tổng) tách từ poster thiết kế của người dùng bằng `python tools/build_art.py` (cần `sources` ảnh gốc trong `TEMP`); đây chỉ là ảnh minh hoạ, bản đồ tương tác trong trang chi tiết vẫn là SVG nguồn Việt Minh Đường.
+- **Minh hoạ vùng**: 9 ảnh `images/bp/<mã>.jpg` (~160 KB tổng) tách từ poster thiết kế của người dùng bằng `python tools/build_art.py`.
+- **Bản đồ vùng = chính ảnh thiết kế**: trang `#/bo-phan/<mã>` hiển thị ảnh minh hoạ của vùng và đặt **vùng chạm trong suốt trên từng tên huyệt in trên hình** (`data/hotspots.js`, 139 điểm). Chạm tên → hiện tên, vị trí, chủ trị và nút mở trang huyệt. Toạ độ do `python tools/build_hotspots.py` sinh ra: phóng 6× ảnh → OCR (Windows OCR qua `tools/ocr.ps1`) → khớp tên nhãn với 374 huyệt (bỏ dấu + chịu lỗi OCR, có bảng ghi đè tay trong script). Chạy lại sau khi thay ảnh.
+
+### Cập nhật bản đồ vùng
+
+```bash
+python tools/build_art.py        # tách ảnh vùng từ poster thiết kế -> images/bp/*.jpg
+python tools/build_hotspots.py   # OCR nhãn trên ảnh -> data/hotspots.js (in ra bảng khớp để soát)
+```
+
+`tools/build_hotspots.py` in ra từng cặp *nhãn OCR → mã huyệt → điểm khớp*; nhãn nào đọc sai hẳn thì thêm vào `OVERRIDE` trong script rồi chạy lại.
