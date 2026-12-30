@@ -48,7 +48,9 @@ Trên Windows có sẵn `Open Huyet Vi.bat` để mở ứng dụng trong cửa 
 ```
 index.html, app.css, app.js   giao diện, định tuyến, tìm kiếm (JavaScript thuần)
 manifest.webmanifest, sw.js   cấu hình PWA (thêm vào MH chính, cache offline)
-icons/                        biểu tượng ứng dụng
+icons/                        logo (logo-emblem.png) + biểu tượng PWA/apple-touch
+images/bp/                    minh hoạ 9 vùng cơ thể (tách từ poster thiết kế)
+images/bg-botanical.svg       hoa văn nền giấy kem (trang trí)
 data/*.js                     dữ liệu cho ứng dụng (window.HUYET_*)
 data/img/                     ảnh huyệt
 tools/                        script thu thập – phân tích – hợp nhất dữ liệu (Python)
@@ -120,3 +122,12 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
 - **VNI**: số 1–5 thêm dấu thanh, 6/7/8/9 thêm dấu mũ/trăng/đ, 0 bỏ dấu.
 - Nút nhỏ trong ô đổi **Telex → VNI → Tắt**; lựa chọn lưu trong `localStorage` (`huyetvi_ime`).
 - Gõ không dấu vẫn tra được như trước (tìm kiếm vốn đã bỏ dấu).
+
+## Giao diện (bộ nhận diện 30/12/2026)
+
+- **Logo mới**: huy hiệu âm–dương xanh ngọc + vàng đồng, tách từ bộ thiết kế (`icons/logo-emblem.png`, 512 px, nền trong suốt) và dùng cho cả favicon, icon PWA, apple-touch-icon.
+- **Mobile = giấy kem**: nền `#faf5ea` + hoa văn lá mảnh (`images/bg-botanical.svg`), thẻ trắng ngà `#fffdf8`, viền `#e8ddc6`, xanh trầm `#14624a`, vàng đồng `#c6a15b`; chế độ tối dùng tông than ấm.
+- **Trang chủ**: khung "giấy" kép quanh ô tìm kiếm, dải số liệu 4 ô, rồi các mục *Bản đồ theo bộ phận* (9 thẻ có ảnh minh hoạ), *Triệu chứng phổ biến*, *14 Đường kinh mạch*, *Bệnh & Phác đồ*, *Huyệt đặc hiệu khuyên dùng*.
+- **Danh sách huyệt**: thẻ có ảnh minh hoạ vùng + tên + mã + kinh/vùng + vị trí + chủ trị; nhóm theo chữ cái A–Z với dải chữ cái bên phải để nhảy nhanh.
+- **Bộ phận**: tiêu đề giữa trang + công tắc **Mặt trước / Mặt sau** + danh sách vùng có ảnh thu nhỏ.
+- **Minh hoạ vùng**: 9 ảnh `images/bp/<mã>.jpg` (320 px, ~160 KB tổng) tách từ poster thiết kế của người dùng bằng `python tools/build_art.py` (cần `sources` ảnh gốc trong `TEMP`); đây chỉ là ảnh minh hoạ, bản đồ tương tác trong trang chi tiết vẫn là SVG nguồn Việt Minh Đường.
