@@ -85,15 +85,15 @@ def main():
 
         codes = sorted(set(anchors(svg)))
         out.append(dict(k=d['key'], ten=d['ten'], tenFull=t, sub=d['sub'], part=d['part'],
-                        svg=svg, pts=codes))
+                        pts=codes))
         print('%-12s %-42s %3d anchors  %6.1f KB' % (d['key'], d['ten'], len(codes), len(svg) / 1024.0))
 
     with io.open(OUT, 'w', encoding='utf-8') as f:
         f.write('window.HUYET_REGIONS=')
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
         f.write(';\n')
-    total = sum(len(r['svg']) for r in out)
-    print('regions:', len(out), 'points covered:', len({c for r in out for c in r['pts']}), 'size %.1f KB' % (total / 1024.0))
+    print('regions:', len(out), 'points covered:', len({c for r in out for c in r['pts']}),
+          'size %.1f KB' % (os.path.getsize(OUT) / 1024.0))
 
 
 if __name__ == '__main__':

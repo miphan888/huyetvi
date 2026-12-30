@@ -783,3 +783,18 @@ html[data-theme="dark"] .pt-hero{background:linear-gradient(160deg,var(--brand-s
 }
 
 html[data-theme="dark"] .searchbar .go{color:#062018}
+
+/* ============================ bản đồ vùng = ảnh thiết kế (điểm chạm trên nhãn) ============================ */
+.bpmapimg{position:relative;display:block;border-radius:14px;overflow:hidden;background:#fbf8f1;border:1px solid var(--line2)}
+.bpmapimg img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.bphot{position:absolute;margin:-4px;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer;
+  transition:background .12s,box-shadow .12s}
+.bphot::after{content:"";position:absolute;inset:0;border-radius:5px;background:rgba(20,98,74,0)}
+.bphot:hover::after,.bphot:focus-visible::after{background:rgba(20,98,74,.12);box-shadow:0 0 0 1px rgba(20,98,74,.35)}
+.bphot.sel::after{background:rgba(20,98,74,.20);box-shadow:0 0 0 2px #14624a}
+html[data-theme="dark"] .bphot:hover::after{background:rgba(111,218,173,.18)}
+html[data-theme="dark"] .bphot.sel::after{background:rgba(111,218,173,.28);box-shadow:0 0 0 2px #6fdaad}
+@media (max-width:899px){
+  .bpmapimg{border-radius:12px}
+  .bphot{margin:-7px}
+}

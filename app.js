@@ -1111,6 +1111,7 @@
   var KINH_ORD = {};
   KINH.forEach(function (k, i) { KINH_ORD[k.k] = i; });
 
+  var HOT = window.HUYET_HOT || {};
   var REGION_OF_POINT = {};
   REGIONS.forEach(function (r) { r.pts.forEach(function (c) { REGION_OF_POINT[c] = r.k; }); });
 
@@ -1125,15 +1126,6 @@
       return (ka - kb) || (a.so - b.so);
     });
   }
-  function injectRegionSvg(box, text, thumb) {
-    if (!box) return null;
-    box.innerHTML = text;
-    var svg = box.querySelector('svg');
-    if (!svg) return null;
-    if (thumb) svg.setAttribute('preserveAspectRatio', 'xMidYMin slice');
-    return svg;
-  }
-
   function viewBoPhanList() {
     setNav('brand');
     var FRONT = ['dau-mat', 'nguc-bung', 'tay-truoc', 'chan-truoc', 'ban-chan'];
@@ -1181,167 +1173,63 @@
       '<a class="bpp-open" href="#/huyet/' + esc(p.id) + '">Mở trang huyệt ' + esc(p.code) + ' →</a>';
   }
 
-  // ghi tên huyệt tiếng Việt lên sơ đồ (chỗ nào chật thì để trống, chạm để xem)
-  function regionLabels(svg, on) {
-    var anchors = Array.prototype.slice.call(svg.querySelectorAll('a[href^="#/huyet/"]'));
-    anchors.forEach(function (a) {
-      if (a.__vn) { a.__vn.parentNode && a.__vn.parentNode.removeChild(a.__vn); a.__vn = null; }
-      if (!a.__codeT) a.__codeT = a.querySelector('text');
-      if (a.__codeT) a.__codeT.style.display = on ? 'none' : '';
-      a.classList.remove('lb');
-    });
-    if (!on) return 0;
-
-    var dots = [], statics = [];
-    anchors.forEach(function (a) {
-      var c = a.querySelector('circle:not(.bp-hit)') || a.querySelector('circle');
-      if (!c) return;
-      try { dots.push(c.getBBox()); } catch (e) {}
-    });
-    Array.prototype.forEach.call(svg.querySelectorAll('text'), function (t) {
-      if (t.closest('a')) return;
-      try { statics.push(t.getBBox()); } catch (e) {}
-    });
-
-    var placed = [];
-    function clash(r) {
-      var all = dots.concat(placed, statics);
-      for (var i = 0; i < all.length; i++) {
-        var b = all[i];
-        if (!(r.x + r.width + 0.6 < b.x || b.x + b.width + 0.6 < r.x || r.y + r.height + 0.6 < b.y || b.y + b.height + 0.6 < r.y)) return true;
-      }
-      return false;
-    }
-    function near(a) {
-      var c = a.querySelector('circle:not(.bp-hit)') || a.querySelector('circle');
-      if (!c) return 99;
-      var cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), n = 0;
-      dots.forEach(function (b) {
-        var dx = (b.x + b.width / 2) - cx, dy = (b.y + b.height / 2) - cy;
-        if (dx * dx + dy * dy < 1100) n++;
-      });
-      return n;
-    }
-
-    var fs = anchors.length > 34 ? '7.6' : (anchors.length > 22 ? '8.1' : '8.6');
-    var order = anchors.slice().sort(function (a, b) { return near(a) - near(b); });
-    var OFF = [
-      [7.5, 3, 'start'], [7.5, -5.5, 'start'], [-7.5, 3, 'end'], [-7.5, -5.5, 'end'],
-      [0, 12.5, 'middle'], [0, -9.5, 'middle'],
-      [7.5, 11, 'start'], [-7.5, 11, 'end'], [7.5, -13, 'start'], [-7.5, -13, 'end'],
-      [0, 22, 'middle'], [0, -19, 'middle'], [15, 3, 'start'], [-15, 3, 'end'],
-      [15, -5.5, 'start'], [-15, -5.5, 'end']
-    ];
-    var NS = 'http://www.w3.org/2000/svg';
-    var n = 0;
-    order.forEach(function (a) {
-      var c = a.querySelector('circle:not(.bp-hit)') || a.querySelector('circle');
-      var code = a.getAttribute('href').slice(8);
-      var p = byId.get(code);
-      if (!c || !p) return;
-      var cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy');
-      var t = document.createElementNS(NS, 'text');
-      t.setAttribute('font-size', fs);
-      t.setAttribute('font-weight', '750');
-      t.setAttribute('fill', '#0f3d36');
-      t.setAttribute('stroke', '#ffffff');
-      t.setAttribute('stroke-width', '2.4');
-      t.setAttribute('paint-order', 'stroke');
-      t.setAttribute('letter-spacing', '-.15');
-      t.setAttribute('class', 'vnl');
-      t.textContent = p.name;
-      t.style.pointerEvents = 'none';
-      a.appendChild(t);
-      var box = null;
-      for (var i = 0; i < OFF.length; i++) {
-        t.setAttribute('x', cx + OFF[i][0]);
-        t.setAttribute('y', cy + OFF[i][1]);
-        t.setAttribute('text-anchor', OFF[i][2]);
-        var bb;
-        try { bb = t.getBBox(); } catch (e) { break; }
-        if (!clash(bb)) { box = bb; break; }
-      }
-      if (box) { a.__vn = t; placed.push(box); n++; }
-      else { a.removeChild(t); }
-    });
-    return n;
-  }
-
   function viewBoPhan(k) {
     var r = regionBy(k);
     if (!r) return notFound('Không có bộ phận “' + k + '”');
     setNav('sub', r.ten);
     var pts = regionPoints(r);
+    var hot = HOT[r.k] || [];
     var html = '<div class="page bppage"><div class="phead"><h1>' + esc(r.ten) + '</h1>' +
       '<p>' + esc(r.sub) + ' · <b>' + pts.length + '</b> huyệt</p></div>';
     html += '<div class="bp-tabs">' + REGIONS.map(function (x) {
       return '<a class="bp-tab' + (x.k === r.k ? ' on' : '') + '" href="#/bo-phan/' + esc(x.k) + '">' + esc(x.ten) + '</a>';
     }).join('') + '</div>';
+
     html += '<div class="bp-wrap"><section class="card bp-main">' +
-      '<div class="card-h"><span class="card-ic">' + IC.activity + '</span><h2>Bản đồ huyệt trong vùng</h2>' +
-      '<button type="button" class="bp-names on" id="bpNames">Hiện tên</button></div>' +
-      '<div class="mapbox bpmap" id="bpMap"></div>' +
-      '<div class="note">Chạm vào điểm tròn (hoặc tên huyệt) để xem vị trí — công dụng — và mở trang huyệt. <span class="mut" id="bpHint"></span></div>' +
+      '<div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>Bản đồ huyệt trong vùng</h2>' +
+      '<button type="button" class="bp-names" id="bpZoom">Phóng to</button></div>' +
+      '<div class="bpmapimg" id="bpMap"><img src="images/bp/' + esc(r.k) + '.jpg" alt="' + esc('Bản đồ huyệt vùng ' + r.ten) + '" draggable="false">' +
+      hot.map(function (h) {
+        var p = byId.get(h.c) || {};
+        return '<button type="button" class="bphot" data-c="' + esc(h.c) + '" title="' + esc((p.name || h.c) + ' — ' + h.c) + '" aria-label="' + esc(p.name || h.c) + '" style="left:' +
+          (h.x * 100).toFixed(2) + '%;top:' + (h.y * 100).toFixed(2) + '%;width:' + (h.w * 100).toFixed(2) + '%;height:' + (h.h * 100).toFixed(2) + '%"></button>';
+      }).join('') +
+      '</div>' +
+      '<div class="note">Chạm vào <b>tên huyệt in trên hình</b> để xem vị trí, công dụng và mở trang huyệt — hoặc chọn trong danh sách bên dưới.</div>' +
       '</section><aside class="card bp-panel" id="bpPanel">' + bpPanelHtml(null) + '</aside></div>';
+
     html += '<div class="shead"><h2>Huyệt trong vùng</h2><p>' + pts.length + ' huyệt</p></div>' + plist(pts, '') + '</div>';
     app.innerHTML = html;
 
     var box = document.getElementById('bpMap');
-    var svg = injectRegionSvg(box, r.svg, false);
     var panel = document.getElementById('bpPanel');
-    var btn = document.getElementById('bpNames');
-    var hint = document.getElementById('bpHint');
-    var sel = null;
+    var imgEl = box.querySelector('img');
 
-    function select(id) {
-      var p = byId.get(id);
+    function select(code) {
+      var p = byId.get(code);
       panel.innerHTML = bpPanelHtml(p);
-      Array.prototype.forEach.call(box.querySelectorAll('a.sel'), function (a) { a.classList.remove('sel'); });
-      var a = box.querySelector('a[href="#/huyet/' + id + '"]');
-      if (a) a.classList.add('sel');
-      sel = id;
+      Array.prototype.forEach.call(box.querySelectorAll('.bphot.sel'), function (b) { b.classList.remove('sel'); });
+      var b = box.querySelector('.bphot[data-c="' + code + '"]');
+      if (b) b.classList.add('sel');
       if (window.matchMedia('(max-width: 899px)').matches) {
         panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     }
 
-    if (svg) {
-      // vùng chạm rộng hơn cho ngón tay
-      Array.prototype.forEach.call(svg.querySelectorAll('a[href^="#/huyet/"]'), function (a) {
-        var c = a.querySelector('circle');
-        var g = a.querySelector('g') || a;
-        if (c && g) {
-          var hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          hit.setAttribute('cx', c.getAttribute('cx'));
-          hit.setAttribute('cy', c.getAttribute('cy'));
-          hit.setAttribute('r', '11');
-          hit.setAttribute('fill', 'rgba(0,0,0,0)');
-          hit.setAttribute('class', 'bp-hit');
-          g.insertBefore(hit, g.firstChild);
-        }
-      });
-      box.addEventListener('click', function (ev) {
-        var a = ev.target.closest ? ev.target.closest('a[href^="#/huyet/"]') : null;
-        if (!a) return;
-        ev.preventDefault();
-        select(a.getAttribute('href').slice(8));
-      });
-      var shown = regionLabels(svg, true);
-      hint.textContent = shown ? '(' + shown + '/' + r.pts.length + ' tên hiển thị trên hình)' : '(chạm từng điểm để xem tên)';
-      btn.classList.toggle('on', true);
-      btn.addEventListener('click', function () {
-        var on = !btn.classList.contains('on');
-        btn.classList.toggle('on', on);
-        btn.textContent = on ? 'Hiện tên' : 'Ẩn tên';
-        var n = regionLabels(svg, on);
-        hint.textContent = on ? (n ? '(' + n + '/' + r.pts.length + ' tên hiển thị trên hình)' : '(chạm từng điểm để xem tên)') : '(đang hiện mã huyệt)';
-        if (sel) {
-          var a2 = box.querySelector('a[href="#/huyet/' + sel + '"]');
-          if (a2) a2.classList.add('sel');
-        }
-      });
-      btn.textContent = 'Ẩn tên';
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.bphot') : null;
+      if (b) { ev.preventDefault(); select(b.getAttribute('data-c')); }
+    });
+
+    var cur = document.querySelector('.bp-tabs .bp-tab.on');
+    if (cur && cur.scrollIntoView) {
+      try { cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (e) {}
     }
+
+    var zoom = document.getElementById('bpZoom');
+    if (zoom) zoom.addEventListener('click', function () {
+      openLB(imgEl.getAttribute('src'), imgEl.alt, 'Bản đồ huyệt — ' + r.ten);
+    });
   }
 
   // ------------------------------------------------------------------ router
@@ -1420,6 +1308,6 @@
   onScroll();
 
   // test hooks
-  window.__HV = { search: searchAll, norm: norm, P: P, byId: byId, regions: REGIONS, labels: regionLabels };
+  window.__HV = { search: searchAll, norm: norm, P: P, byId: byId, regions: REGIONS, hot: HOT };
   if (window.VI_IME) { document.querySelectorAll('input[type="search"], input.bpf').forEach(function (i) { window.VI_IME.attach(i); }); }
 })();
