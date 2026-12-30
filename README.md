@@ -12,7 +12,7 @@
 - **Video hướng dẫn xác định huyệt**: mỗi hồ sơ huyệt kèm video YouTube tham khảo (phát ngay trong ứng dụng hoặc mở trên YouTube).
 - **Sơ đồ đường kinh (tiếng Việt)**: mỗi kinh mạch có sơ đồ đường kinh ghi tên huyệt bằng tiếng Việt ngay trên hình (bấm để phóng to), kèm cổ đồ khắc cổ (chữ Hán) để tham khảo, lộ trình kinh mạch và danh sách huyệt.
 - **Ảnh nguồn định vị**: mỗi hồ sơ huyệt hiển thị **ảnh Atlas NRICM 2020** (chuẩn Bộ Y tế) và ảnh Lãn Ông Bí Pháp, kèm **sơ đồ đường kinh** của kinh chứa huyệt (ảnh nguồn, chạm để phóng to). Không dùng sơ đồ vector tự dựng.
-- **Kỳ huyệt** chưa có ảnh Atlas: hiển thị ảnh minh hoạ vùng có khoanh sáng vị trí.
+- **Bản đồ theo bộ phận** dùng chính các tấm ảnh **Atlas NRICM 2020**: mỗi vùng là những ảnh giải phẫu gốc có in sẵn mã huyệt, chạm đúng **mã in trên ảnh** để xem vị trí, chủ trị và mở hồ sơ huyệt (vùng chạm sinh từ OCR nhãn, xem `tools/build_plates.py`).
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -28,7 +28,8 @@
 | `data/video.js` | Video YouTube hướng dẫn xác định huyệt (tối đa 3 video mỗi huyệt) |
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
 | `data/media.js` | Danh mục ảnh sơ đồ đường kinh tiếng Việt và cổ đồ đường kinh |
-| `data/regions.js` | 9 bản đồ huyệt theo bộ phận (đầu–mặt, gáy, thân trước, thân sau, tay, chân) — SVG nguồn Việt Minh Đường, có liên kết tới từng huyệt |
+| `data/regions.js` | 9 vùng cơ thể (đầu–mặt, gáy, thân trước, thân sau, tay, chân) và danh sách huyệt từng vùng |
+| `data/plates.js` | 97 tấm ảnh Atlas NRICM 2020 + 398 vùng chạm theo mã huyệt in trên ảnh |
 | `ime.js` | Bộ gõ tiếng Việt trong trang cho mọi ô tìm kiếm (Telex như Unikey + VNI, nút Telex/VNI/Tắt) |
 | `data/img/` | Ảnh định vị Atlas NRICM 2020, sơ đồ Lãn Ông Bí Pháp, cổ đồ 14 kinh (`data/img/kinh/`) và sơ đồ đường kinh tiếng Việt (`data/img/kinhvn/`) |
 
@@ -49,7 +50,6 @@ Trên Windows có sẵn `Open Huyet Vi.bat` để mở ứng dụng trong cửa 
 index.html, app.css, app.js   giao diện, định tuyến, tìm kiếm (JavaScript thuần)
 manifest.webmanifest, sw.js   cấu hình PWA (thêm vào MH chính, cache offline)
 icons/                        logo (logo-emblem.png) + biểu tượng PWA/apple-touch
-images/bp/                    minh hoạ 9 vùng cơ thể (tách từ poster thiết kế)
 images/bg-botanical.svg       hoa văn nền giấy kem (trang trí)
 data/*.js                     dữ liệu cho ứng dụng (window.HUYET_*)
 data/img/                     ảnh huyệt
@@ -130,17 +130,20 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
 - **Trang chủ**: khung "giấy" kép quanh ô tìm kiếm, dải số liệu 4 ô, rồi các mục *Bản đồ theo bộ phận* (9 thẻ có ảnh minh hoạ), *Triệu chứng phổ biến*, *14 Đường kinh mạch*, *Bệnh & Phác đồ*, *Huyệt đặc hiệu khuyên dùng*.
 - **Danh sách huyệt**: thẻ có ảnh minh hoạ vùng + tên + mã + kinh/vùng + vị trí + chủ trị; nhóm theo chữ cái A–Z với dải chữ cái bên phải để nhảy nhanh.
 - **Bộ phận**: tiêu đề giữa trang + công tắc **Mặt trước / Mặt sau** + danh sách vùng có ảnh thu nhỏ.
-- **Minh hoạ vùng**: 9 ảnh `images/bp/<mã>.jpg` (~160 KB tổng) tách từ poster thiết kế của người dùng bằng `python tools/build_art.py`.
-- **Bản đồ vùng = chính ảnh thiết kế**: trang `#/bo-phan/<mã>` hiển thị ảnh minh hoạ của vùng và đặt **vùng chạm trong suốt trên từng tên huyệt in trên hình** (`data/hotspots.js`, 139 điểm). Chạm tên → hiện tên, vị trí, chủ trị và nút mở trang huyệt. Toạ độ do `python tools/build_hotspots.py` sinh ra: phóng 6× ảnh → OCR (Windows OCR qua `tools/ocr.ps1`) → khớp tên nhãn với 374 huyệt (bỏ dấu + chịu lỗi OCR, có bảng ghi đè tay trong script). Chạy lại sau khi thay ảnh.
+- **Bản đồ vùng = ảnh Atlas nguồn**: trang `#/bo-phan/<mã>` hiển thị tấm ảnh **Atlas NRICM 2020** của vùng, có dải ảnh thu nhỏ để đổi tấm khác,
+  vùng chạm trong suốt đặt đúng **mã huyệt in trên ảnh** (chạm → panel tên/Hán/pinyin/vị trí/chủ trị + mở hồ sơ huyệt), nút **Phóng to** để xem ảnh lớn.
+- Danh sách huyệt trong vùng dùng **ảnh Atlas của chính huyệt đó** làm ảnh thu nhỏ; trang đầu (9 thẻ vùng) dùng tấm ảnh đầu của vùng.
 
-### Cập nhật bản đồ vùng
+### Cập nhật vùng chạm trên ảnh Atlas
 
 ```bash
-python tools/build_art.py        # tách ảnh vùng từ poster thiết kế -> images/bp/*.jpg
-python tools/build_hotspots.py   # OCR nhãn trên ảnh -> data/hotspots.js (in ra bảng khớp để soát)
+python tools/build_plates.py        # OCR nhãn in trên 97 ảnh Atlas -> data/plates.js
 ```
 
-`tools/build_hotspots.py` in ra từng cặp *nhãn OCR → mã huyệt → điểm khớp*; nhãn nào đọc sai hẳn thì thêm vào `OVERRIDE` trong script rồi chạy lại.
+`build_plates.py` chia mỗi ảnh thành 4 ô, phóng 3× rồi OCR (`tools/ocr.ps1`, Windows.Media.Ocr); nhãn hay bị đọc sai chữ↔số
+(`LI1` → `L15`, `KI22` → `1<122`) nên so sánh qua `norm_code()`. Ảnh nào không đọc được nhãn nào sẽ thử lại toàn ảnh 3×/2×.
+Hiện có **398 vùng chạm cho 261/374 huyệt**; huyệt còn lại vẫn nằm trong danh sách vùng và có ảnh riêng trong hồ sơ.
+
 
 ### Nguồn hình ảnh
 
