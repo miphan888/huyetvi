@@ -11,7 +11,8 @@
 - **Nhóm huyệt kinh điển**: Tứ tổng, Ngũ du, Nguyên – Lạc, Khích, Bối du – Mộ, Hạ hợp, Bát hội, Bát mạch giao hội…
 - **Video hướng dẫn xác định huyệt**: mỗi hồ sơ huyệt kèm video YouTube tham khảo (phát ngay trong ứng dụng hoặc mở trên YouTube).
 - **Sơ đồ đường kinh (tiếng Việt)**: mỗi kinh mạch có sơ đồ đường kinh ghi tên huyệt bằng tiếng Việt ngay trên hình (bấm để phóng to), kèm cổ đồ khắc cổ (chữ Hán) để tham khảo, lộ trình kinh mạch và danh sách huyệt.
-- **Bản đồ định vị từng huyệt (tiếng Việt)**: mỗi hồ sơ huyệt có sơ đồ định vị riêng — điểm đỏ là huyệt đang xem; các huyệt quanh vùng ghi **tên tiếng Việt**, tô màu theo kinh; chạm vào tên huyệt trên sơ đồ để mở hồ sơ huyệt đó. Ở các sơ đồ vùng thân dày đặc, tên tiếng Việt ưu tiên cho kinh đang xem, huyệt các kinh khác giữ mã nhỏ và luôn có tên tiếng Việt khi chạm/giữ.
+- **Ảnh nguồn định vị**: mỗi hồ sơ huyệt hiển thị **ảnh Atlas NRICM 2020** (chuẩn Bộ Y tế) và ảnh Lãn Ông Bí Pháp, kèm **sơ đồ đường kinh** của kinh chứa huyệt (ảnh nguồn, chạm để phóng to). Không dùng sơ đồ vector tự dựng.
+- **Kỳ huyệt** chưa có ảnh Atlas: hiển thị ảnh minh hoạ vùng có khoanh sáng vị trí.
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -26,7 +27,6 @@
 | `data/trieu-chung.js` | 59 nhóm triệu chứng gộp từ 141 mục chỉ định gốc |
 | `data/video.js` | Video YouTube hướng dẫn xác định huyệt (tối đa 3 video mỗi huyệt) |
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
-| `data/maps.js` | Sơ đồ định vị SVG cho từng huyệt — nhãn tên huyệt tiếng Việt (374 sơ đồ, liên kết nội bộ giữa các huyệt) |
 | `data/media.js` | Danh mục ảnh sơ đồ đường kinh tiếng Việt và cổ đồ đường kinh |
 | `data/regions.js` | 9 bản đồ huyệt theo bộ phận (đầu–mặt, gáy, thân trước, thân sau, tay, chân) — SVG nguồn Việt Minh Đường, có liên kết tới từng huyệt |
 | `ime.js` | Bộ gõ tiếng Việt trong trang cho mọi ô tìm kiếm (Telex như Unikey + VNI, nút Telex/VNI/Tắt) |
@@ -141,3 +141,10 @@ python tools/build_hotspots.py   # OCR nhãn trên ảnh -> data/hotspots.js (in
 ```
 
 `tools/build_hotspots.py` in ra từng cặp *nhãn OCR → mã huyệt → điểm khớp*; nhãn nào đọc sai hẳn thì thêm vào `OVERRIDE` trong script rồi chạy lại.
+
+### Nguồn hình ảnh
+
+- **Atlas NRICM 2020** (361 huyệt) và **Lãn Ông Bí Pháp** (355 huyệt): ảnh định vị trong hồ sơ huyệt (`data/img/nricm`, `data/img/lanong`).
+- **Sơ đồ đường kinh**: ảnh nguồn 14 kinh (`data/img/kinhvn`, `data/img/kinh`) hiển thị trong hồ sơ huyệt và trang Kinh mạch.
+- **Video**: kết quả tìm kiếm YouTube (nhúng `youtube-nocookie`), ghi rõ nguồn kênh.
+- Sơ đồ vector cũ của Việt Minh Đường (`data/maps.js`) **đã bỏ khỏi ứng dụng**; dựng lại khi cần bằng `python tools/harvest_vmd_maps.py` + `node tools/relabel_maps.js`.
