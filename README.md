@@ -29,6 +29,9 @@
 1. Tải toàn bộ thư mục về máy.
 2. Mở `index.html` bằng trình duyệt (Chrome, Edge, Cốc Cốc, Safari…).
 3. Hoặc đưa lên bất kỳ dịch vụ lưu trữ tĩnh nào (GitHub Pages, Cloudflare Pages, Netlify…) — ứng dụng không cần máy chủ.
+4. Trên iPhone/iPad: mở bằng Safari → nút **Chia sẻ** → **Thêm vào MH chính** để chạy toàn màn hình như một ứng dụng.
+
+Giao diện tối ưu cho điện thoại (thanh tab dưới, cử chỉ chạm, ảnh vuốt ngang); trên máy tính, ứng dụng hiển thị trong khung điện thoại căn giữa.
 
 Trên Windows có sẵn `Open Huyet Vi.bat` để mở ứng dụng trong cửa sổ Chrome riêng.
 
@@ -36,6 +39,8 @@ Trên Windows có sẵn `Open Huyet Vi.bat` để mở ứng dụng trong cửa 
 
 ```
 index.html, app.css, app.js   giao diện, định tuyến, tìm kiếm (JavaScript thuần)
+manifest.webmanifest, sw.js   cấu hình PWA (thêm vào MH chính, cache offline)
+icons/                        biểu tượng ứng dụng
 data/*.js                     dữ liệu cho ứng dụng (window.HUYET_*)
 data/img/                     ảnh huyệt
 tools/                        script thu thập – phân tích – hợp nhất dữ liệu (Python)

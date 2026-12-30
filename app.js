@@ -1,4 +1,4 @@
-/* Huyệt Vị – app.js  (vanilla, offline) */
+/* Huyệt Vị — app.js  (vanilla, offline, iPhone-first UI) */
 (function () {
   'use strict';
 
@@ -9,13 +9,9 @@
   var TC = window.HUYET_TRIEU_CHUNG || [];
   var META = window.HUYET_META || { counts: {}, nguon: [], phacDo: {} };
 
-  var byId = new Map();
-  var kinhBy = new Map();
-  var benhBy = new Map();
-  var nhomBy = new Map();
-  var tcBy = new Map();
-  var PTS_BY_KINH = new Map();
-  var PTS_INDEX_IN_KINH = new Map();
+  // ------------------------------------------------------------------ data maps
+  var byId = new Map(), kinhBy = new Map(), benhBy = new Map(), nhomBy = new Map(), tcBy = new Map();
+  var PTS_BY_KINH = new Map(), PTS_INDEX_IN_KINH = new Map();
   KINH.forEach(function (k) { kinhBy.set(k.k, k); PTS_BY_KINH.set(k.k, []); });
   P.forEach(function (p) {
     byId.set(p.id, p);
@@ -27,33 +23,18 @@
   NHOM.forEach(function (n) { nhomBy.set(n.id, n); });
   TC.forEach(function (t) { tcBy.set(t.id, t); });
 
-  // ---- reverse maps -------------------------------------------------------
   var ITEM2TC = new Map();
   TC.forEach(function (t) { t.items.forEach(function (it) { if (!ITEM2TC.has(it)) ITEM2TC.set(it, t.id); }); });
-
   var TC_BY_POINT = new Map();
-  TC.forEach(function (t) {
-    t.huyet.forEach(function (c) {
-      if (!TC_BY_POINT.has(c)) TC_BY_POINT.set(c, []);
-      TC_BY_POINT.get(c).push(t.id);
-    });
-  });
-
+  TC.forEach(function (t) { t.huyet.forEach(function (c) { if (!TC_BY_POINT.has(c)) TC_BY_POINT.set(c, []); TC_BY_POINT.get(c).push(t.id); }); });
   var NHOM_BY_POINT = new Map();
-  NHOM.forEach(function (n) {
-    n.items.forEach(function (it) {
-      if (!NHOM_BY_POINT.has(it.id)) NHOM_BY_POINT.set(it.id, []);
-      NHOM_BY_POINT.get(it.id).push(n.id);
-    });
-  });
-
+  NHOM.forEach(function (n) { n.items.forEach(function (it) { if (!NHOM_BY_POINT.has(it.id)) NHOM_BY_POINT.set(it.id, []); NHOM_BY_POINT.get(it.id).push(n.id); }); });
   var BENH_BY_POINT = new Map();
   BENH.forEach(function (b) {
     b.the.forEach(function (th) {
       th.huyet.forEach(function (c) {
         if (!BENH_BY_POINT.has(c)) BENH_BY_POINT.set(c, []);
-        var arr = BENH_BY_POINT.get(c);
-        var e = null;
+        var arr = BENH_BY_POINT.get(c), e = null;
         for (var i = 0; i < arr.length; i++) if (arr[i].id === b.id) { e = arr[i]; break; }
         if (!e) { e = { id: b.id, ten: b.ten, the: [] }; arr.push(e); }
         if (e.the.indexOf(th.ten) < 0) e.the.push(th.ten);
@@ -61,7 +42,34 @@
     });
   });
 
-  // ---- text helpers -------------------------------------------------------
+  // ------------------------------------------------------------------ icons
+  function svg(d, extra) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + d + '</svg>';
+  }
+  var IC = {
+    chev: '<svg class="gch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>',
+    pchev: '<svg class="pch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5 7.5 12 15 19.5"/></svg>',
+    mark: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M16 3.5a6.25 6.25 0 0 1 0 12.5 6.25 6.25 0 0 0 0 12.5"/><circle cx="16" cy="9.75" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="22.25" r="2" fill="currentColor" stroke="none"/></svg>',
+    search: svg('<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6"/>'),
+    pin: svg('<path d="M12 21s-6.5-5.6-6.5-10.8a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.2"/>'),
+    layers: svg('<path d="m12 3.5 8.5 4.6L12 12.7 3.5 8.1 12 3.5Z"/><path d="m4 12.3 8 4.4 8-4.4"/><path d="m4 16.4 8 4.4 8-4.4"/>'),
+    book: svg('<path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19v14.8H6.5a2 2 0 0 0-2 2V5.5Z"/><path d="M4.5 20.3a2 2 0 0 0 2-2H19"/>'),
+    bolt: svg('<path d="M13 2.8 5.2 13.4h5.6l-1 7.8 7.9-10.9h-5.6l.9-7.5Z"/>'),
+    pulse: svg('<path d="M12 20.2S3.6 15.3 3.6 9.2A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.4 2.6c0 6.1-8.4 11-8.4 11Z"/><path d="M6.5 11.6h3l1.4-2.6 2.2 5 1.4-2.4h3"/>'),
+    activity: svg('<path d="M3 12h3.8l2.4-6.4 4.2 12.8 2.4-6.4H21"/>'),
+    shield: svg('<path d="M12 3 4.6 5.8v5.5c0 4.6 3 8 7.4 9.2 4.4-1.2 7.4-4.6 7.4-9.2V5.8L12 3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>'),
+    link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4"/>'),
+    scroll: svg('<path d="M7 3.8h10a2 2 0 0 1 2 2v12.4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2Z"/><path d="M8.5 8.4h7M8.5 12h7M8.5 15.6h4"/>'),
+    cross: svg('<rect x="4" y="4" width="16" height="16" rx="4.2"/><path d="M12 8.4v7.2M8.4 12h7.2"/>'),
+    arrows: svg('<path d="M4 8.2h15M15.6 4.8 19 8.2l-3.4 3.4"/><path d="M20 15.8H5M8.4 12.4 5 15.8l3.4 3.4"/>'),
+    doc: svg('<path d="M7 3.5h6.6L18 7.9V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M13.4 3.5V8H18"/><path d="M9 12.4h6M9 15.8h4"/>'),
+    star: svg('<path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z"/>'),
+    grid: svg('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
+    clipboard: svg('<rect x="5" y="4.6" width="14" height="15.4" rx="3"/><path d="M9 3.6h6v2.8H9z"/><path d="M12 10v5.4M9.3 12.7h5.4"/>')
+  };
+
+  // ------------------------------------------------------------------ text helpers
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
@@ -104,7 +112,7 @@
     return esc(text.slice(0, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>' + esc(text.slice(b));
   }
 
-  // ---- search index -------------------------------------------------------
+  // ------------------------------------------------------------------ search index
   var INDEX = [];
   function addKeys(ent, list) { ent.keys = list.filter(function (k) { return k.s; }); INDEX.push(ent); }
 
@@ -153,7 +161,6 @@
     ]);
   });
 
-  // fuzzy subset: primary names only
   var FUZZY = INDEX.filter(function (e) { return e.type === 'huyet' || e.type === 'trieu-chung' || e.type === 'nhom'; })
     .map(function (e) { return { e: e, toks: norm(e.name).split(' ').filter(Boolean) }; });
 
@@ -220,7 +227,6 @@
       var sc = scoreEntity(e, nq, tokens, raw);
       if (sc > 0) out.push({ e: e, score: sc });
     }
-    // fuzzy fallback for typo tolerance
     var strong = out.filter(function (r) { return r.score >= 60; }).length;
     if (strong < 3 && nq.length >= 4) {
       var seen = new Set(out.map(function (r) { return r.e; }));
@@ -254,7 +260,7 @@
   var TYPE_LABEL = { 'huyet': 'Huyệt', 'trieu-chung': 'Triệu chứng', 'benh': 'Bệnh · phác đồ', 'nhom': 'Nhóm kinh điển', 'kinh': 'Kinh mạch' };
   var TYPE_MAX = { 'huyet': 6, 'trieu-chung': 3, 'benh': 3, 'nhom': 2, 'kinh': 2 };
 
-  // ---- suggestion widget --------------------------------------------------
+  // ------------------------------------------------------------------ suggestions widget
   function buildSug(q) {
     var res = searchAll(q);
     var byType = {};
@@ -264,12 +270,9 @@
       (byType[t] = byType[t] || []).push(r);
     });
     var secs = [];
-    Object.keys(byType).forEach(function (t) {
-      secs.push({ type: t, items: byType[t], top: byType[t][0].score });
-    });
+    Object.keys(byType).forEach(function (t) { secs.push({ type: t, items: byType[t], top: byType[t][0].score }); });
     secs.sort(function (a, b) { return b.top - a.top; });
-    var flat = [];
-    var html = '';
+    var flat = [], html = '';
     secs.forEach(function (sec) {
       html += '<div class="grp">' + esc(TYPE_LABEL[sec.type]) + '</div>';
       sec.items.forEach(function (r) {
@@ -278,10 +281,7 @@
         var codeHtml = '';
         if (e.type === 'huyet') codeHtml = '<span class="code">' + esc(e.code) + '</span>';
         else if (e.type === 'kinh') codeHtml = '<span class="code">' + esc(e.id) + '</span>';
-        else {
-          var tcChar = e.type === 'trieu-chung' ? 'Rx' : e.type === 'benh' ? 'BYT' : '★';
-          codeHtml = '<span class="code">' + tcChar + '</span>';
-        }
+        else codeHtml = '<span class="code">' + (e.type === 'trieu-chung' ? 'Rx' : e.type === 'benh' ? 'BYT' : '★') + '</span>';
         var hanHtml = e.type === 'huyet' && e.han ? '<span class="han">' + esc(e.han) + '</span>' : '';
         var cntHtml = e.type === 'huyet' ? '' : '<span class="n">' + esc(e.sub) + '</span>';
         html += '<button type="button" class="row" data-i="' + idx + '" role="option">' + codeHtml +
@@ -291,17 +291,19 @@
     });
     if (flat.length) {
       html += '<button type="button" class="row all" data-all="1">Xem tất cả kết quả cho “' + esc(q) + '” →</button>';
-      html += '<div class="tip">↑↓ chọn · Enter mở · Esc đóng</div>';
+      html += '<div class="tip">Chạm để mở · dùng ↑↓ và Enter trên bàn phím</div>';
     } else {
       html += '<div class="empty">Không tìm thấy “' + esc(q) + '”. Thử tên huyệt không dấu (vd: <b>hop coc</b>), mã (vd: <b>LI4</b>) hoặc triệu chứng (vd: <b>mat ngu</b>).</div>';
     }
     return { html: html, flat: flat };
   }
 
-  function bindSearch(input, panel, onPick) {
+  function bindSearch(input, panel, extra) {
     var state = { flat: [], idx: -1 };
     function close() { panel.hidden = true; panel.innerHTML = ''; state.flat = []; state.idx = -1; }
+    function syncX() { if (extra && extra.xbtn) extra.xbtn.hidden = !input.value; }
     function paint() {
+      syncX();
       var q = input.value.trim();
       if (!q) { close(); return; }
       var r = buildSug(q);
@@ -322,9 +324,8 @@
       var r = state.flat[i];
       if (!r) return;
       var href = hrefFor(r.e);
-      close();
-      input.blur();
-      if (onPick) onPick(); else location.hash = href;
+      close(); input.blur();
+      location.hash = href;
     }
     input.addEventListener('input', paint);
     input.addEventListener('focus', function () { if (input.value.trim()) paint(); });
@@ -345,21 +346,31 @@
       else choose(+row.getAttribute('data-i'));
     });
     document.addEventListener('click', function (ev) {
-      if (!panel.hidden && !panel.contains(ev.target) && ev.target !== input) close();
+      if (!panel.hidden && !panel.contains(ev.target) && ev.target !== input && !(extra && extra.xbtn && ev.target === extra.xbtn)) close();
     });
+    if (extra && extra.xbtn) {
+      extra.xbtn.addEventListener('click', function () { input.value = ''; syncX(); close(); input.focus(); });
+    }
+    if (extra && extra.go) {
+      extra.go.addEventListener('click', function () {
+        var q = input.value.trim(); if (!q) { input.focus(); return; }
+        close(); input.blur(); location.hash = '#/tim/' + encodeURIComponent(q);
+      });
+    }
     return { close: close };
   }
 
-  // ---- DOM helpers --------------------------------------------------------
+  // ------------------------------------------------------------------ small render helpers
   var app = document.getElementById('app');
+  var nav = document.getElementById('nav');
+  var deskMq = window.matchMedia('(min-width: 900px)');
 
   function linkifyCodes(text) {
     text = String(text == null ? '' : text);
     var re = /(EX-[A-Z]{1,2}\d+|[A-Z]{1,2}\d{1,3})/g;
     var out = '', last = 0, m;
     while ((m = re.exec(text))) {
-      var token = m[1];
-      var id = token.replace(/\s+/g, '');
+      var token = m[1], id = token.replace(/\s+/g, '');
       if (byId.has(id)) {
         out += esc(text.slice(last, m.index)) + '<a href="#/huyet/' + esc(id) + '">' + esc(token) + '</a>';
         last = m.index + token.length;
@@ -373,228 +384,321 @@
     return String(text).split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean)
       .map(function (s) { return '<p>' + linkifyCodes(s) + '</p>'; }).join('');
   }
-  function panel(ic, title, inner, cls) {
-    if (!inner) return '';
-    return '<section class="panel ' + (cls || '') + '"><h2><span class="ic">' + esc(ic) + '</span>' + esc(title) + '</h2>' + inner + '</section>';
-  }
   function chip(href, label, num, cls) {
     return '<a class="chip ' + (cls || '') + '" href="' + esc(href) + '">' + esc(label) + (num != null ? ' <b>' + esc(num) + '</b>' : '') + '</a>';
   }
   function badge(text, cls) { return '<span class="badge ' + (cls || '') + '">' + esc(text) + '</span>'; }
-
-  function pointRow(p, q) {
+  function codeClass(p) {
+    if (p.k === 'EX') return 'ex';
+    if (p.k === 'CV' || p.k === 'GV') return 'mid';
     var kn = kinhBy.get(p.k);
-    var zz = p.chuTriNgan || (p.chiDinh || []).slice(0, 6).join(', ') || p.chuTri || '';
-    return '<a class="prow" href="#/huyet/' + esc(p.id) + '">' +
-      '<span class="code">' + esc(p.code) + '</span>' +
-      '<span class="nm">' + highlight(p.name, q) + (p.han ? '<small class="han">' + esc(p.han) + '</small>' : '') + '</span>' +
-      '<span class="kk">' + esc(kn ? kn.ten : '') + '</span>' +
-      '<span class="vv">' + esc(p.vung || p.vungGP || '') + '</span>' +
-      '<span class="zz">' + esc(zz) + '</span></a>';
+    return kn && kn.amDuong === 'dương' ? 'yang' : '';
+  }
+  function giocShort(g) { return (g || '').split(' (')[0]; }
+
+  function pointItem(p, q) {
+    var kn = kinhBy.get(p.k);
+    var zz = p.chuTriNgan || (p.chiDinh || []).slice(0, 5).join(', ') || p.chuTri || '';
+    return '<a class="pitem" href="#/huyet/' + esc(p.id) + '">' +
+      '<span class="pcode ' + codeClass(p) + '">' + esc(p.code) + '</span>' +
+      '<span class="pmain"><b>' + highlight(p.name, q) + (p.han ? ' <small>' + esc(p.han) + '</small>' : '') + '</b>' +
+      '<span>' + esc((kn ? kn.ten : '') + (p.vung ? ' · ' + p.vung : '')) + '</span>' +
+      (zz ? '<span class="zz">' + esc(zz) + '</span>' : '') + '</span>' + IC.pchev + '</a>';
   }
   function plist(points, q) {
     if (!points.length) return '<p class="mut">Không có dữ liệu.</p>';
-    return '<div class="plist">' + points.map(function (p) { return pointRow(p, q); }).join('') + '</div>';
+    return '<div class="plist">' + points.map(function (p) { return pointItem(p, q); }).join('') + '</div>';
   }
-
+  function nguonLabel(id) {
+    return id === 'BYT-5013-2020' ? 'BYT 5013/QĐ-BYT (2020)' : id === 'BYT-3991-2025' ? 'BYT 3991/QĐ-BYT (2025)' : id === 'BYT-486-2026' ? 'BYT 486/QĐ-BYT (2026)' : id;
+  }
   function nguonBadge(id) {
     var s = (META.phacDo || {})[id];
-    var label = id === 'BYT-5013-2020' ? 'BYT 5013/QĐ-BYT (2020)' : id === 'BYT-3991-2025' ? 'BYT 3991/QĐ-BYT (2025)' : id === 'BYT-486-2026' ? 'BYT 486/QĐ-BYT (2026)' : id;
-    return '<span class="badge blue" title="' + esc(s ? s.title : '') + '">' + esc(label) + '</span>';
+    return '<span class="badge blue" title="' + esc(s ? s.title : '') + '">' + esc(nguonLabel(id)) + '</span>';
+  }
+  function secCard(icon, title, inner, cls) {
+    if (!inner) return '';
+    return '<section class="card ' + (cls || '') + '"><div class="card-h"><span class="card-ic">' + icon + '</span><h2>' + esc(title) + '</h2></div>' + inner + '</section>';
   }
 
-  // ---- lightbox -----------------------------------------------------------
+  // lightbox
   var lb = document.getElementById('lightbox');
-  function openLB(src, alt) {
+  function openLB(src, alt, cap) {
     lb.querySelector('img').src = src;
     lb.querySelector('img').alt = alt || '';
+    document.getElementById('lbCap').textContent = cap || '';
     lb.hidden = false;
   }
   lb.addEventListener('click', function () { lb.hidden = true; lb.querySelector('img').src = ''; });
 
-  // ---- views --------------------------------------------------------------
+  // ------------------------------------------------------------------ nav + theme
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.setAttribute('content', t === 'dark' ? '#0e1216' : '#f3f5f8');
+    var b = document.getElementById('themeBtn');
+    if (b) b.textContent = t === 'dark' ? '☀' : '☾';
+  }
+  function toggleTheme() {
+    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(cur);
+    try { localStorage.setItem('huyetvi_theme', cur); } catch (e) {}
+  }
+  var savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('huyetvi_theme') || 'light'; } catch (e) {}
+  applyTheme(savedTheme);
+
+  var navDepth = 0;
+  function setNav(mode, title) {
+    var html = '';
+    if (mode === 'home') {
+      html = '<a class="nav-brand" href="#/"><span class="nav-logo">' + IC.mark + '</span><span>Huyệt Vị</span></a><span class="nav-sp"></span>';
+    } else {
+      html = '<button class="nav-back" id="navBack" type="button" aria-label="Quay lại">' + IC.back + '</button><div class="nav-title">' + esc(title || '') + '</div>';
+    }
+    html += '<button class="nav-btn" id="themeBtn" type="button" aria-label="Đổi giao diện sáng tối">' + (document.documentElement.getAttribute('data-theme') === 'dark' ? '☀' : '☾') + '</button>';
+    nav.innerHTML = html;
+    document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+    var bb = document.getElementById('navBack');
+    if (bb) bb.addEventListener('click', function () {
+      if (navDepth > 0) history.back(); else location.hash = '#/';
+    });
+  }
+
+  function scrollTopNow() {
+    if (deskMq.matches) { app.scrollTop = 0; return; }
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  // ------------------------------------------------------------------ views
   function viewHome() {
+    setNav('home');
     var c = META.counts || {};
     var topTc = TC.slice(0, 14);
-    var topBenh = BENH.slice(0, 9);
-    var html = '';
-    html += '<section class="hero">' +
-      '<div class="kicker">Từ điển huyệt đạo · Y học cổ truyền</div>' +
-      '<h1>Tra cứu <em>huyệt vị</em> Đông y</h1>' +
-      '<p class="sub">Toàn bộ ' + (c.kinhHuyet || 361) + ' kinh huyệt và ' + (c.kyHuyet || 13) + ' kỳ huyệt: vị trí, giải phẫu, chủ trị, kỹ thuật châm cứu, phối huyệt cổ phương, phác đồ Bộ Y tế và nhóm huyệt theo triệu chứng bệnh.</p>' +
-      '<div class="bigsearch" id="bigSearch">' +
-      '<input id="qBig" type="search" placeholder="Gõ tên huyệt, mã huyệt, triệu chứng hoặc bệnh…" autocomplete="off" spellcheck="false" aria-label="Tìm kiếm huyệt vị">' +
-      '<button class="go" type="button" aria-label="Tìm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>' +
-      '<div class="sug" id="sugBig" hidden></div></div>' +
-      '<div class="hint"><span>Ví dụ: <b>hợp cốc</b></span><span><b>LI4</b></span><span><b>túc tam lý</b></span><span><b>mất ngủ</b></span><span><b>đau cổ vai gáy</b></span><span><b>tăng huyết áp</b></span><span>Gõ không dấu vẫn tìm được</span></div>' +
-      '<div class="stats">' +
-      '<span class="stat"><b>' + esc(c.huyet) + '</b> huyệt</span>' +
-      '<span class="stat"><b>' + esc(c.kinhHuyet) + '</b> kinh huyệt</span>' +
-      '<span class="stat"><b>' + esc(c.kyHuyet) + '</b> kỳ huyệt</span>' +
-      '<span class="stat"><b>' + esc(c.kinh) + '</b> kinh mạch</span>' +
-      '<span class="stat"><b>' + esc(c.benh) + '</b> bệnh · phác đồ</span>' +
-      '<span class="stat"><b>' + esc(c.trieuChung) + '</b> nhóm triệu chứng</span>' +
-      '<span class="stat"><b>' + esc(c.nhom) + '</b> nhóm kinh điển</span>' +
-      '</div></section>';
+    var html = '<div class="page">';
+    html += '<section class="home-hero"><h1>Tra cứu <em>huyệt vị</em></h1>' +
+      '<p>Từ điển huyệt đạo Đông y · chi tiết, rõ ràng, tra cứu trong một chạm</p></section>';
 
-    html += '<div class="wrap">';
-    // symptoms
-    html += '<section class="sec"><div class="sec-h"><h2>Triệu chứng &amp; nhóm huyệt</h2><p>Huyệt chủ trị theo chỉ định ghi trong dữ liệu</p><a class="more" href="#/trieu-chung">Xem tất cả ' + TC.length + ' nhóm →</a></div><div class="chips">' +
-      topTc.map(function (t) { return chip('#/trieu-chung/' + t.id, t.ten, t.so); }).join('') + '</div></section>';
+    html += '<div class="searchbox" id="bigSearch">' +
+      '<div class="searchbar">' + IC.search +
+      '<input id="qBig" type="search" placeholder="Huyệt, mã, triệu chứng, bệnh…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm kiếm huyệt vị">' +
+      '<button class="xbtn" id="qBigX" type="button" hidden aria-label="Xoá">×</button>' +
+      '<button class="go" id="qBigGo" type="button">Tìm</button></div>' +
+      '<div class="sug" id="sugBig" hidden></div></div>';
 
-    // kinh
-    html += '<section class="sec"><div class="sec-h"><h2>Kinh mạch</h2><p>12 kinh chính · Nhâm mạch · Đốc mạch · Kỳ huyệt</p></div><div class="grid g-kinh">';
+    html += '<div class="hints"><span>Thử:</span>' +
+      '<button type="button" class="hq" data-q="hợp cốc">hợp cốc</button>' +
+      '<button type="button" class="hq" data-q="LI4">LI4</button>' +
+      '<button type="button" class="hq" data-q="túc tam lý">túc tam lý</button>' +
+      '<button type="button" class="hq" data-q="mất ngủ">mất ngủ</button>' +
+      '<button type="button" class="hq" data-q="đau cổ vai gáy">đau cổ vai gáy</button>' +
+      '</div>';
+
+    html += '<div class="statsline">' +
+      '<span class="pill"><b>' + esc(c.huyet) + '</b> huyệt</span>' +
+      '<span class="pill"><b>' + esc(c.kinh) + '</b> kinh mạch</span>' +
+      '<span class="pill"><b>' + esc(c.benh) + '</b> bệnh · phác đồ</span>' +
+      '<span class="pill"><b>' + esc(c.trieuChung) + '</b> nhóm triệu chứng</span>' +
+      '</div>';
+
+    // symptom chips (horizontal scroll)
+    html += '<div class="shead"><h2>Triệu chứng</h2><a class="more" href="#/trieu-chung">Tất cả ' + TC.length + ' →</a></div>';
+    html += '<div class="chiprow">' + topTc.map(function (t) { return chip('#/trieu-chung/' + t.id, t.ten, t.so); }).join('') + '</div>';
+
+    // kinh tiles
+    html += '<div class="shead"><h2>Kinh mạch</h2><a class="more" href="#/kinh">Xem tất cả →</a></div>';
+    html += '<div class="tiles">';
     KINH.forEach(function (k) {
-      html += '<a class="card kinh-card' + (k.k === 'EX' ? ' extra' : '') + '" href="#/kinh/' + esc(k.k) + '">' +
-        '<h3><span class="k">' + esc(k.k) + '</span> ' + esc(k.ten) + '</h3>' +
-        '<div class="sub">' + esc(k.tenDay) + '</div>' +
-        '<div class="row">' + badge(k.so + ' huyệt', 'jade') + (k.gio ? badge(k.gio) : '') + '</div>' +
-        (k.hanh && k.k !== 'EX' ? '<div class="line">' + esc(k.hanh) + '</div>' : '') + '</a>';
+      var cls = k.k === 'EX' ? 'extra' : (k.k === 'CV' || k.k === 'GV') ? 'violet' : (k.amDuong === 'dương' ? 'yang' : '');
+      html += '<a class="tile ' + cls + '" href="#/kinh/' + esc(k.k) + '">' +
+        '<span class="tk">' + esc(k.k) + '</span>' +
+        '<h3>' + esc(k.ten) + '</h3>' +
+        '<div class="ts">' + esc(k.tenDay) + '</div>' +
+        '<div class="tm"><span class="tdot"></span><b>' + esc(k.so) + ' huyệt</b>' + (k.gio ? ' · ' + esc(giocShort(k.gio)) : '') + '</div></a>';
     });
-    html += '</div></section>';
+    html += '</div>';
 
-    // benh
-    html += '<section class="sec"><div class="sec-h"><h2>Bệnh &amp; phác đồ Bộ Y tế</h2><p>Huyệt theo thể bệnh trong hướng dẫn chẩn đoán – điều trị YHCT</p><a class="more" href="#/benh">Xem tất cả ' + BENH.length + ' bệnh →</a></div><div class="grid g-cards">';
-    topBenh.forEach(function (b) {
-      html += '<a class="card" href="#/benh/' + esc(b.id) + '"><h3>' + esc(b.ten) + '</h3>' +
-        '<div class="row">' + b.nguon.map(nguonBadge).join(' ') + badge(b.the.length + ' thể') + badge(b.huyet.length + ' huyệt', 'jade') + '</div></a>';
+    // bệnh group list (top 8)
+    html += '<div class="shead"><h2>Bệnh &amp; phác đồ</h2><a class="more" href="#/benh">Tất cả ' + BENH.length + ' →</a></div>';
+    html += '<div class="group">';
+    BENH.slice(0, 8).forEach(function (b) {
+      html += '<a class="grow" href="#/benh/' + esc(b.id) + '">' +
+        '<span class="gi blue">' + IC.clipboard + '</span>' +
+        '<span class="gt"><b>' + esc(b.ten) + '</b><span>' + esc(b.nguon.map(nguonLabel).join(' · ') + ' · ' + b.the.length + ' thể') + '</span></span>' +
+        '<span class="gv">' + esc(b.huyet.length) + ' huyệt</span>' + IC.chev + '</a>';
     });
-    html += '</div></section>';
+    html += '</div>';
 
-    // nhom
-    html += '<section class="sec"><div class="sec-h"><h2>Nhóm huyệt kinh điển</h2><p>Ngũ du · Nguyên – Lạc · Khích · Du – Mộ · Hạ hợp · Bát hội · Bát mạch giao hội</p></div><div class="grid g-cards">';
+    // nhóm kinh điển tiles
+    html += '<div class="shead"><h2>Nhóm kinh điển</h2><a class="more" href="#/nhom">Xem tất cả →</a></div>';
+    html += '<div class="tiles">';
     NHOM.forEach(function (n) {
-      html += '<a class="card" href="#/nhom/' + esc(n.id) + '"><h3>' + esc(n.ten) + '</h3><div class="sub">' + esc(n.note) + '</div>' +
-        '<div class="row">' + badge(n.items.length + ' huyệt', n.kind === 'tham-khao' ? 'gold' : 'jade') + '</div></a>';
+      html += '<a class="tile violet" href="#/nhom/' + esc(n.id) + '">' +
+        '<span class="tk">' + esc(n.items.length) + ' huyệt</span>' +
+        '<h3>' + esc(n.ten) + '</h3>' +
+        '<div class="ts">' + esc(n.note) + '</div></a>';
     });
-    html += '</div></section></div>';
+    html += '</div>';
 
+    // footnote
+    var ng = (META.nguon || []).map(function (s) { return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.ten.split('–')[0].trim()) + '</a>'; }).join(' · ');
+    html += '<div class="foot"><b>Nguồn dữ liệu:</b> ' + ng + '.<br>Thông tin phục vụ tra cứu, học tập — không thay thế khám, chẩn đoán và chỉ định của bác sĩ. Không tự châm cứu tại nhà.<br>Dữ liệu dựng ' + esc(META.built || '') + '.</div>';
+    html += '</div>';
     app.innerHTML = html;
 
-    var bs = bindSearch(document.getElementById('qBig'), document.getElementById('sugBig'));
-    var go = document.querySelector('#bigSearch .go');
-    go.addEventListener('click', function () {
-      var q = document.getElementById('qBig').value.trim();
-      if (q) location.hash = '#/tim/' + encodeURIComponent(q);
+    var qBig = document.getElementById('qBig');
+    bindSearch(qBig, document.getElementById('sugBig'), { xbtn: document.getElementById('qBigX'), go: document.getElementById('qBigGo') });
+    app.querySelectorAll('.hints .hq').forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        qBig.value = b.getAttribute('data-q');
+        qBig.dispatchEvent(new Event('input'));
+        qBig.focus();
+      });
     });
     return true;
   }
 
   function viewHuyetList() {
-    var vungs = [];
-    var seen = {};
-    P.forEach(function (p) { var v = p.vung || ''; if (v && !seen[v]) { seen[v] = 1; vungs.push(v); } });
-    var html = '<div class="wrap">' +
-      '<div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><span>Danh sách huyệt</span></div>' +
-      '<div class="sec-h"><h2 style="font-size:26px">Toàn bộ huyệt vị</h2><p>' + P.length + ' huyệt gồm ' + (META.counts.kinhHuyet || 361) + ' kinh huyệt và ' + (META.counts.kyHuyet || 13) + ' kỳ huyệt</p></div>' +
-      '<div class="tool">' +
-      '<input id="fq" type="search" placeholder="Lọc theo tên, mã, Hán tự, chủ trị…" autocomplete="off">' +
-      '<select id="fk"><option value="">Tất cả kinh mạch</option>' + KINH.map(function (k) { return '<option value="' + esc(k.k) + '">' + esc(k.ten + ' (' + k.so + ')') + '</option>'; }).join('') + '</select>' +
-      '<select id="fv"><option value="">Tất cả vùng</option>' + vungs.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('') + '</select>' +
-      '<span class="count" id="fc"></span></div>' +
-      '<div id="fl" style="padding-bottom:40px"></div></div>';
+    setNav('sub', 'Huyệt');
+    var html = '<div class="page">' +
+      '<div class="phead"><h1>Huyệt</h1><p>' + P.length + ' huyệt · ' + (META.counts.kinhHuyet || 361) + ' kinh huyệt · ' + (META.counts.kyHuyet || 13) + ' kỳ huyệt</p></div>' +
+      '<div class="toolbar">' +
+      '<div class="searchbar">' + IC.search + '<input id="fq" type="search" placeholder="Lọc theo tên, mã, Hán tự, chủ trị…" autocomplete="off" spellcheck="false"><button class="xbtn" id="fqx" type="button" hidden aria-label="Xoá">×</button></div>' +
+      '<div class="chiprow" id="fkinh"><button class="chip on" data-k="" type="button">Tất cả</button>' +
+      KINH.map(function (k) { return '<button class="chip" data-k="' + esc(k.k) + '" type="button">' + esc(k.ten.replace(/^Kinh /, '')) + ' <b>' + esc(k.so) + '</b></button>'; }).join('') +
+      '</div><div class="fcount" id="fc"></div></div>' +
+      '<div id="fl"></div></div>';
     app.innerHTML = html;
-    var fq = document.getElementById('fq'), fk = document.getElementById('fk'), fv = document.getElementById('fv');
+    var fq = document.getElementById('fq'), fqx = document.getElementById('fqx'), fc = document.getElementById('fc'), fl = document.getElementById('fl');
+    var curK = '';
     function draw() {
-      var q = fq.value.trim(), k = fk.value, v = fv.value;
-      var nq = norm(q), cq = compact(q);
+      var q = fq.value.trim(), nq = norm(q), cq = compact(q);
+      fqx.hidden = !q;
       var rows = P.filter(function (p) {
-        if (k && p.k !== k) return false;
-        if (v && (p.vung || '') !== v) return false;
+        if (curK && p.k !== curK) return false;
         if (!nq) return true;
-        var hay = norm(p.name + ' ' + p.code + ' ' + (p.aliases || []).join(' ') + ' ' + p.pinyin + ' ' + p.hocVi + ' ' + (p.loai || []).join(' ') + ' ' + p.chuTriNgan + ' ' + (p.chiDinh || []).join(' ') + ' ' + (p.chiDinh || []).join(' '));
+        var hay = norm(p.name + ' ' + p.code + ' ' + (p.aliases || []).join(' ') + ' ' + p.pinyin + ' ' + p.hocVi + ' ' + (p.loai || []).join(' ') + ' ' + p.chuTriNgan + ' ' + (p.chiDinh || []).join(' '));
         if (hay.indexOf(nq) >= 0) return true;
         if (cq && compact(p.name).indexOf(cq) >= 0) return true;
         if (q && p.han && p.han.indexOf(q) >= 0) return true;
         return false;
       });
-      document.getElementById('fc').textContent = rows.length + ' / ' + P.length + ' huyệt';
-      document.getElementById('fl').innerHTML = plist(rows, q);
+      fc.textContent = rows.length + ' / ' + P.length + ' huyệt';
+      fl.innerHTML = plist(rows, q);
     }
     fq.addEventListener('input', draw);
-    fk.addEventListener('change', draw);
-    fv.addEventListener('change', draw);
-    if (location.hash.indexOf('?') >= 0) { /* noop */ }
+    fqx.addEventListener('click', function () { fq.value = ''; draw(); fq.focus(); });
+    app.querySelectorAll('#fkinh .chip').forEach(function (c) {
+      c.addEventListener('click', function () {
+        curK = c.getAttribute('data-k');
+        app.querySelectorAll('#fkinh .chip').forEach(function (x) { x.classList.toggle('on', x === c); });
+        draw();
+      });
+    });
     draw();
   }
 
   function viewPoint(id) {
     var p = byId.get(id);
-    if (!p) return notFound('Không tìm thấy huyệt ' + id);
+    if (!p) return notFound(id);
     var kn = kinhBy.get(p.k) || {};
     var pts = PTS_BY_KINH.get(p.k) || [];
     var idx = PTS_INDEX_IN_KINH.get(p.id) || 0;
+    setNav('sub', p.code + ' · ' + p.name);
 
-    var head = '<div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i>' +
-      (kn.k ? '<a href="#/kinh/' + esc(kn.k) + '">' + esc(kn.ten) + '</a><i>›</i>' : '') + '<span>' + esc(p.code + ' · ' + p.name) + '</span></div>' +
-      '<div class="pt-head"><span class="code">' + esc(p.code) + '</span><h1>' + esc(p.name) + '</h1>' +
-      (p.han ? '<span class="han">' + esc(p.han) + '</span>' : '') +
-      (p.pinyin ? '<span class="py">' + esc(p.pinyin) + '</span>' : '') + '</div>' +
-      '<div class="pt-meta">' +
-      (kn.k ? chip('#/kinh/' + kn.k, kn.ten, kn.so + ' huyệt', 'jade') : '') +
+    var html = '<div class="page"><div class="pt">';
+
+    // hero
+    html += '<section class="pt-hero">' +
+      '<div class="pt-kicker"><span class="pt-code">' + esc(p.code) + '</span>' +
+      (kn.k ? '<a class="chip" href="#/kinh/' + esc(kn.k) + '">' + esc(kn.ten) + ' · ' + esc(kn.so) + '</a>' : '') + '</div>' +
+      '<h1>' + esc(p.name) + '</h1>' +
+      '<div class="pt-sub">' + (p.han ? '<span class="han">' + esc(p.han) + '</span>' : '') + (p.pinyin ? '<i>' + esc(p.pinyin) + '</i>' : '') + '</div>' +
+      '<div class="pt-tags">' +
       (p.vung ? badge(p.vung) : (p.vungGP ? badge(p.vungGP) : '')) +
       (p.hocVi ? badge(p.hocVi, 'gold') : (p.loai || []).map(function (x) { return badge(x, 'gold'); }).join('')) +
-      (p.gio ? badge(p.gio) : '') +
+      (p.gio ? badge(giocShort(p.gio), 'jade') : '') +
       (p.nguHanh ? badge(p.nguHanh) : '') +
-      '</div>';
+      '</div></section>';
 
-    var main = '';
-    // 1. Vị trí
+    // gallery
+    var imgs = [];
+    if (p.hinh && p.hinh.nricm) imgs.push({ src: p.hinh.nricm, label: 'Atlas NRICM 2020', cap: p.hinh.caption || (p.name + ' · ' + p.code + ' · NRICM 2020') });
+    if (p.hinh && p.hinh.lanong) imgs.push({ src: p.hinh.lanong, label: 'Sơ đồ Lãn Ông', cap: 'Hình định vị ' + p.name + ' · ' + p.code + ' · Lãn Ông Bí Pháp' });
+    if (imgs.length) {
+      html += '<div class="gallery"><div class="gscroll" id="gscroll">' + imgs.map(function (im, i) {
+        return '<figure class="gshot"><div class="gimg" data-i="' + i + '"><img src="' + esc(im.src) + '" alt="' + esc('Hình định vị ' + p.name) + '" loading="' + (i === 0 ? 'eager' : 'lazy') + '"></div><figcaption>' + esc(im.cap) + '</figcaption></figure>';
+      }).join('') + '</div>' +
+        (imgs.length > 1 ? '<div class="gdots" id="gdots">' + imgs.map(function (_, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
+    }
+
+    // quick facts
+    var facts = '<dl>' +
+      '<dt>Mã huyệt</dt><dd>' + esc(p.code) + '</dd>' +
+      (kn.k ? '<dt>Kinh mạch</dt><dd><a href="#/kinh/' + esc(kn.k) + '">' + esc(kn.ten) + '</a></dd>' : '') +
+      (p.k !== 'EX' && p.so ? '<dt>Thứ tự</dt><dd>' + esc(p.so) + ' / ' + esc(pts.length || kn.so || '') + '</dd>' : '') +
+      (p.vung ? '<dt>Vùng cơ thể</dt><dd>' + esc(p.vung) + '</dd>' : '') +
+      (p.gio ? '<dt>Giờ vượng</dt><dd>' + esc(p.gio) + '</dd>' : '') +
+      (p.nguHanh ? '<dt>Ngũ hành</dt><dd>' + esc(p.nguHanh) + '</dd>' : '') +
+      (p.kinhDien ? '<dt>Kinh điển gốc</dt><dd>' + esc(p.kinhDien) + '</dd>' : '') +
+      '</dl>';
+    html += '<section class="card facts"><div class="card-h"><span class="card-ic">' + IC.grid + '</span><h2>Thông tin nhanh</h2></div>' + facts + '</section>';
+
+    // 1. vị trí
     var vi = '';
-    if (p.viTri) vi += '<div class="sub-h">Vị trí (chuẩn WHO)</div><p>' + linkifyCodes(p.viTri) + '</p>';
-    if (p.viTriThem && norm(p.viTriThem) !== norm(p.viTri)) vi += '<div class="sub-h">Cách xác định &amp; mẹo lấy huyệt</div><p>' + linkifyCodes(p.viTriThem) + '</p>';
-    if (p.viTriLanong && norm(p.viTriLanong) !== norm(p.viTri)) vi += '<div class="sub-h">Mô tả ngắn</div><p>' + linkifyCodes(p.viTriLanong) + '</p>';
-    if (p.cotDo) vi += '<div class="sub-h">Chuẩn cốt độ (thốn)</div><p>' + esc(p.cotDo) + '</p>';
-    main += panel('1', 'Vị trí & cách xác định', vi);
+    if (p.viTri) vi += '<div class="subh">Vị trí (chuẩn WHO)</div><p>' + linkifyCodes(p.viTri) + '</p>';
+    if (p.viTriThem && norm(p.viTriThem) !== norm(p.viTri)) vi += '<div class="subh">Cách xác định &amp; mẹo lấy huyệt</div><p>' + linkifyCodes(p.viTriThem) + '</p>';
+    if (p.viTriLanong && norm(p.viTriLanong) !== norm(p.viTri)) vi += '<div class="subh">Mô tả ngắn</div><p>' + linkifyCodes(p.viTriLanong) + '</p>';
+    if (p.cotDo) vi += '<div class="subh">Chuẩn cốt độ (thốn)</div><p>' + esc(p.cotDo) + '</p>';
+    html += secCard(IC.pin, 'Vị trí & cách xác định', vi);
 
-    // 2. Giải phẫu
+    // 2. giải phẫu
     var gp = '';
     if (p.giaiPhau) gp += '<p>' + linkifyCodes(p.giaiPhau) + '</p>';
-    if (p.giaiPhauLanong && norm(p.giaiPhauLanong) !== norm(p.giaiPhau)) gp += '<div class="sub-h">Giải phẫu dưới da (Lãn Ông)</div><p>' + esc(p.giaiPhauLanong) + '</p>';
-    main += panel('2', 'Giải phẫu', gp);
+    if (p.giaiPhauLanong && norm(p.giaiPhauLanong) !== norm(p.giaiPhau)) gp += '<div class="subh">Giải phẫu dưới da (Lãn Ông)</div><p>' + esc(p.giaiPhauLanong) + '</p>';
+    html += secCard(IC.layers, 'Giải phẫu', gp);
 
-    // 3. Giải nghĩa tên
-    main += panel('3', 'Giải nghĩa tên huyệt', p.tenY ? '<p>' + linkifyCodes(p.tenY) + '</p>' : '');
+    // 3. tên huyệt
+    html += secCard(IC.book, 'Giải nghĩa tên huyệt', p.tenY ? '<p>' + linkifyCodes(p.tenY) + '</p>' : '');
 
-    // 4. Công năng
-    var cn = '';
-    if ((p.congNang || []).length) cn += '<ul>' + p.congNang.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>';
-    main += panel('4', 'Công năng', cn);
+    // 4. công năng
+    var cn = (p.congNang || []).length ? '<ul>' + p.congNang.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>' : '';
+    html += secCard(IC.bolt, 'Công năng', cn);
 
-    // 5. Chủ trị
+    // 5. chủ trị
     var ct = '';
-    if (p.chuTri) ct += '<div class="sub-h">Chủ trị lâm sàng</div><p>' + linkifyCodes(p.chuTri) + '</p>';
-    if (p.chuTriLanong) ct += '<div class="sub-h">Chủ trị (Lãn Ông)</div><p>' + linkifyCodes(p.chuTriLanong) + '</p>';
-    if (p.chuTriNgan) ct += '<div class="sub-h">Chỉ định theo nguồn đối chiếu</div><p>' + linkifyCodes(p.chuTriNgan) + '</p>';
+    if (p.chuTri) ct += '<div class="subh">Chủ trị lâm sàng</div><p>' + linkifyCodes(p.chuTri) + '</p>';
+    if (p.chuTriLanong) ct += '<div class="subh">Chủ trị (Lãn Ông)</div><p>' + linkifyCodes(p.chuTriLanong) + '</p>';
+    if (p.chuTriNgan) ct += '<div class="subh">Chỉ định theo nguồn đối chiếu</div><p>' + linkifyCodes(p.chuTriNgan) + '</p>';
     if ((p.chiDinh || []).length) {
-      ct += '<div class="sub-h">Chỉ định theo triệu chứng (' + p.chiDinh.length + ') — bấm để xem nhóm huyệt</div><div class="chips">' +
+      ct += '<div class="subh">Chỉ định theo triệu chứng (' + p.chiDinh.length + ') — chạm để xem nhóm huyệt</div><div class="chips">' +
         p.chiDinh.map(function (it) {
           var tid = ITEM2TC.get(it) || '';
-          return tid ? chip('#/trieu-chung/' + tid, it) : '<span class="chip">' + esc(it) + '</span>';
+          return tid ? chip('#/trieu-chung/' + tid, it, null, 'soft') : '<span class="chip soft">' + esc(it) + '</span>';
         }).join('') + '</div>';
     }
-    main += panel('5', 'Chủ trị & chỉ định', ct);
+    html += secCard(IC.pulse, 'Chủ trị & chỉ định', ct);
 
-    // 6. Kỹ thuật
+    // 6. kỹ thuật
     var kt = '';
     if ((p.kyThuat || []).length) kt += '<ul>' + p.kyThuat.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>';
-    if (p.kyThuatVmd) kt += '<div class="sub-h">Kỹ thuật &amp; lưu ý (Việt Minh Đường)</div><p>' + linkifyCodes(p.kyThuatVmd) + '</p>';
-    if (p.kyThuatLanong) kt += '<div class="sub-h">Kỹ thuật (Lãn Ông)</div><p>' + esc(p.kyThuatLanong) + '</p>';
-    main += panel('6', 'Kỹ thuật châm cứu & cứu ngải', kt);
+    if (p.kyThuatVmd) kt += '<div class="subh">Kỹ thuật &amp; lưu ý (Việt Minh Đường)</div><p>' + linkifyCodes(p.kyThuatVmd) + '</p>';
+    if (p.kyThuatLanong) kt += '<div class="subh">Kỹ thuật (Lãn Ông)</div><p>' + esc(p.kyThuatLanong) + '</p>';
+    html += secCard(IC.activity, 'Kỹ thuật châm cứu & cứu ngải', kt);
 
     // safety
-    var at = '';
-    if ((p.anToan || []).length) at += '<ul>' + p.anToan.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>';
-    main += panel('!', 'Lưu ý an toàn', at, 'alert');
+    var at = (p.anToan || []).length ? '<ul>' + p.anToan.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>' : '';
+    html += secCard(IC.shield, 'Lưu ý an toàn', at, 'warn');
 
-    // 7. Phối huyệt
-    main += panel('7', 'Phối huyệt cổ phương', p.phoiHuyet ? paras(p.phoiHuyet) : '');
+    // 7. phối huyệt
+    html += secCard(IC.link, 'Phối huyệt cổ phương', p.phoiHuyet ? paras(p.phoiHuyet) : '');
 
-    // 8. Khảo chứng
+    // 8. khảo chứng
     var kc = '';
     if (p.khaoChung) kc += paras(p.khaoChung);
     if ((p.coDien || []).length) {
-      kc += '<div class="sub-h">Trích dẫn kinh điển</div>';
+      kc += '<div class="subh">Trích dẫn kinh điển</div>';
       p.coDien.forEach(function (c) {
         kc += '<div class="quote">' +
           (c.original ? '<div class="orig">' + esc(c.original) + '</div>' : '') +
@@ -603,217 +707,202 @@
           (c.source ? '<div class="src">' + esc(c.source) + '</div>' : '') + '</div>';
       });
     }
-    main += panel('8', 'Khảo chứng & kinh điển', kc);
+    html += secCard(IC.scroll, 'Khảo chứng & kinh điển', kc);
 
-    // 9. Bệnh phác đồ liên quan
+    // nhóm kinh điển
+    var nh = NHOM_BY_POINT.get(p.id) || [];
+    if (nh.length) {
+      html += secCard(IC.star, 'Nhóm kinh điển', '<div class="chips">' + nh.map(function (id) {
+        var n = nhomBy.get(id); return n ? chip('#/nhom/' + id, n.ten, n.items.length, 'soft') : '';
+      }).join('') + '</div>');
+    }
+
+    // triệu chứng liên quan
+    var tcs = TC_BY_POINT.get(p.id) || [];
+    if (tcs.length) {
+      var shown = tcs.slice(0, 12);
+      html += secCard(IC.pulse, 'Nhóm triệu chứng liên quan', '<div class="chips">' +
+        shown.map(function (id) { var t = tcBy.get(id); return t ? chip('#/trieu-chung/' + id, t.ten, t.so, 'soft') : ''; }).join('') +
+        (tcs.length > shown.length ? '<span class="chip soft">+' + (tcs.length - shown.length) + ' nhóm khác</span>' : '') + '</div>');
+    }
+
+    // bệnh phác đồ
     var rel = BENH_BY_POINT.get(p.id) || [];
     if (rel.length) {
-      var rb = '<div class="chips" style="margin-bottom:6px">' + rel.map(function (b) {
-        return chip('#/benh/' + b.id, b.ten, b.the.length + ' thể', 'blue');
-      }).join('') + '</div>';
-      main += panel('+', 'Bệnh & phác đồ Bộ Y tế có dùng huyệt này', rb);
+      html += secCard(IC.cross, 'Bệnh & phác đồ Bộ Y tế', '<div class="chips">' + rel.map(function (b) {
+        return chip('#/benh/' + b.id, b.ten, b.the.length + ' thể', 'soft blue');
+      }).join('') + '</div>');
     }
 
-    // 10. Lân cận
-    var from = Math.max(0, idx - 4), to = Math.min(pts.length, idx + 5);
-    var near = '';
-    if (pts.length > 1) {
-      near += '<div class="chips">';
-      near += idx > 0 ? '<a class="chip" href="#/huyet/' + esc(pts[idx - 1].id) + '">← ' + esc(pts[idx - 1].code + ' ' + pts[idx - 1].name) + '</a>' : '';
-      for (var i = from; i < to; i++) {
-        if (i === idx) continue;
-        near += '<a class="chip" href="#/huyet/' + esc(pts[i].id) + '">' + esc(pts[i].code + ' ' + pts[i].name) + '</a>';
-      }
-      near += idx < pts.length - 1 ? '<a class="chip" href="#/huyet/' + esc(pts[idx + 1].id) + '">' + esc(pts[idx + 1].code + ' ' + pts[idx + 1].name) + ' →</a>' : '';
-      near += '</div>';
-    }
-    main += panel('↔', 'Lân cận trên đường kinh', near);
-
-    // 11. Nguồn
+    // nguồn
     var ng = '';
-    if (p.loTrinh) ng += '<div class="sub-h">Lộ trình kinh mạch</div><p>' + esc(p.loTrinh) + '</p>';
-    if ((p.nguon || []).length) ng += '<div class="sub-h">Nguồn dữ liệu</div><div class="chips">' + p.nguon.map(function (s) {
+    if (p.loTrinh) ng += '<div class="subh">Lộ trình kinh mạch</div><p>' + esc(p.loTrinh) + '</p>';
+    if ((p.nguon || []).length) ng += '<div class="subh">Nguồn dữ liệu</div><div class="chips">' + p.nguon.map(function (s) {
       var m = { bacsiduy: 'BS Lê Trọng Duy · bacsiduy.vn', vmd: 'Việt Minh Đường', lanong: 'Lãn Ông Bí Pháp' };
-      return '<span class="chip">' + esc(m[s] || s) + '</span>';
+      return '<span class="chip soft">' + esc(m[s] || s) + '</span>';
     }).join('') + '</div>';
     if ((p.refs || []).length) {
-      ng += '<div class="sub-h">Tham chiếu</div><ul>' + p.refs.map(function (r) {
+      ng += '<div class="subh">Tham chiếu</div><ul>' + p.refs.map(function (r) {
         return '<li>' + (r.u ? '<a href="' + esc(r.u) + '" target="_blank" rel="noopener">' + esc(r.t || r.u) + '</a>' : esc(r.t)) + '</li>';
       }).join('') + '</ul>';
     }
-    main += panel('§', 'Nguồn & tham chiếu', ng);
+    html += secCard(IC.doc, 'Nguồn & tham chiếu', ng);
 
-    // aside
-    var imgs = [];
-    if (p.hinh && p.hinh.nricm) imgs.push({ src: p.hinh.nricm, label: 'Atlas NRICM', cap: p.hinh.caption || p.name });
-    if (p.hinh && p.hinh.lanong) imgs.push({ src: p.hinh.lanong, label: 'Sơ đồ Lãn Ông', cap: 'Hình định vị ' + p.name + ' · ' + p.code });
-    var aside = '';
-    if (imgs.length) {
-      aside += '<section class="panel imgcard"><div class="imgtabs">' + imgs.map(function (im, i) {
-        return '<button type="button" data-img="' + i + '" class="' + (i === 0 ? 'on' : '') + '">' + esc(im.label) + '</button>';
-      }).join('') + '</div><div class="imgbox" id="imgBox"><img id="ptImg" src="' + esc(imgs[0].src) + '" alt="Hình định vị ' + esc(p.name) + '" loading="lazy"></div><div class="imgcap" id="imgCap">' + esc(imgs[0].cap) + '</div></section>';
-    }
-    var facts = '<dl class="kv">' +
-      '<dt>Mã huyệt</dt><dd><b>' + esc(p.code) + '</b></dd>' +
-      (kn.k ? '<dt>Kinh mạch</dt><dd><a href="#/kinh/' + esc(kn.k) + '">' + esc(kn.ten) + '</a></dd>' : '') +
-      (p.k !== 'EX' && p.so ? '<dt>Thứ tự</dt><dd>' + esc(p.so + ' / ' + (pts.length || kn.so || '')) + '</dd>' : '') +
-      (p.vung ? '<dt>Vùng</dt><dd>' + esc(p.vung) + '</dd>' : '') +
-      (p.gio ? '<dt>Giờ vượng</dt><dd>' + esc(p.gio) + '</dd>' : '') +
-      (p.nguHanh ? '<dt>Ngũ hành</dt><dd>' + esc(p.nguHanh) + '</dd>' : '') +
-      (p.kinhDien ? '<dt>Kinh điển gốc</dt><dd>' + esc(p.kinhDien) + '</dd>' : '') +
-      '</dl>';
-    aside += '<section class="panel"><h2><span class="ic">i</span>Thông tin nhanh</h2>' + facts + '</section>';
-
-    // same kinh list
+    // pager (prev/next in kinh)
     if (pts.length > 1) {
-      aside += '<section class="panel"><h2><span class="ic">≡</span>' + esc(kn.ten || 'Cùng kinh') + '</h2><div class="minilist" style="max-height:300px;overflow:auto">' +
-        pts.map(function (x) {
-          return '<a href="#/huyet/' + esc(x.id) + '" class="' + (x.id === p.id ? 'on' : '') + '"><span class="code">' + esc(x.code) + '</span><span>' + esc(x.name) + '</span><span class="han">' + esc(x.han || '') + '</span></a>';
-        }).join('') + '</div></section>';
-    }
-    // nhom
-    var nh = NHOM_BY_POINT.get(p.id) || [];
-    if (nh.length) {
-      aside += '<section class="panel"><h2><span class="ic">★</span>Nhóm kinh điển</h2><div class="chips">' + nh.map(function (id) {
-        var n = nhomBy.get(id); return n ? chip('#/nhom/' + id, n.ten) : '';
-      }).join('') + '</div></section>';
-    }
-    // related symptoms
-    var tcs = TC_BY_POINT.get(p.id) || [];
-    if (tcs.length) {
-      var shown = tcs.slice(0, 14);
-      aside += '<section class="panel"><h2><span class="ic">Rx</span>Nhóm triệu chứng liên quan</h2><div class="chips">' +
-        shown.map(function (id) { var t = tcBy.get(id); return t ? chip('#/trieu-chung/' + id, t.ten, t.so) : ''; }).join('') +
-        (tcs.length > shown.length ? '<span class="chip mut">+' + (tcs.length - shown.length) + ' nhóm khác</span>' : '') + '</div></section>';
+      var prev = idx > 0 ? pts[idx - 1] : null, next = idx < pts.length - 1 ? pts[idx + 1] : null;
+      html += '<div class="pager">' +
+        (prev ? '<a class="prev" href="#/huyet/' + esc(prev.id) + '"><span>← Huyệt trước</span><b>' + esc(prev.code + ' · ' + prev.name) + '</b></a>' : '<a class="ghost" href="#/"></a>') +
+        (next ? '<a class="next" href="#/huyet/' + esc(next.id) + '"><span>Huyệt tiếp theo →</span><b>' + esc(next.code + ' · ' + next.name) + '</b></a>' : '<a class="ghost" href="#/"></a>') +
+        '</div>';
     }
 
-    app.innerHTML = '<div class="wrap">' + head + '<div class="pt-grid"><div class="pt-main">' + main + '</div><aside class="pt-aside">' + aside + '</aside></div></div>';
+    html += '</div></div>';
+    app.innerHTML = html;
 
-    // image behaviour
+    // gallery behaviour
     if (imgs.length) {
-      var imgEl = document.getElementById('ptImg'), capEl = document.getElementById('imgCap'), box = document.getElementById('imgBox');
-      imgs.forEach(function (im, i) {
-        var b = app.querySelector('.imgtabs [data-img="' + i + '"]');
-        b.addEventListener('click', function () {
-          app.querySelectorAll('.imgtabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-          imgEl.src = im.src; imgEl.alt = 'Hình định vị ' + p.name; capEl.textContent = im.cap || '';
-        });
+      var scroller = document.getElementById('gscroll');
+      var imgsEls = scroller.querySelectorAll('.gimg');
+      imgsEls.forEach(function (box) {
+        var im = box.querySelector('img');
+        im.addEventListener('error', function () { box.style.display = 'none'; });
+        box.addEventListener('click', function () { if (im.naturalWidth) openLB(im.src, im.alt, (imgs[+box.getAttribute('data-i')] || {}).cap || ''); });
       });
-      imgEl.addEventListener('error', function () { box.style.display = 'none'; });
-      box.addEventListener('click', function () { if (imgEl.naturalWidth) openLB(imgEl.src, imgEl.alt); });
+      if (imgs.length > 1) {
+        var dots = document.getElementById('gdots');
+        scroller.addEventListener('scroll', function () {
+          var i = Math.round(scroller.scrollLeft / Math.max(1, scroller.clientWidth + 10));
+          dots.querySelectorAll('i').forEach(function (d, k) { d.classList.toggle('on', k === i); });
+        }, { passive: true });
+      }
     }
     return true;
   }
 
+  function kinhTile(k) {
+    var cls = k.k === 'EX' ? 'extra' : (k.k === 'CV' || k.k === 'GV') ? 'violet' : (k.amDuong === 'dương' ? 'yang' : '');
+    return '<a class="tile ' + cls + '" href="#/kinh/' + esc(k.k) + '">' +
+      '<span class="tk">' + esc(k.k) + '</span>' +
+      '<h3>' + esc(k.ten) + '</h3>' +
+      '<div class="ts">' + esc(k.tenDay) + '</div>' +
+      '<div class="tm"><span class="tdot"></span><b>' + esc(k.so) + ' huyệt</b>' + (k.gio ? ' · ' + esc(giocShort(k.gio)) : '') + '</div></a>';
+  }
+
   function viewKinhList() {
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><span>Kinh mạch</span></div>' +
-      '<div class="sec-h"><h2 style="font-size:26px">14 kinh mạch &amp; kỳ huyệt</h2><p>12 kinh chính, Nhâm mạch, Đốc mạch và huyệt ngoài kinh</p></div>' +
-      '<div class="grid g-kinh" style="padding-bottom:40px">';
-    KINH.forEach(function (k) {
-      html += '<a class="card kinh-card' + (k.k === 'EX' ? ' extra' : '') + '" href="#/kinh/' + esc(k.k) + '">' +
-        '<h3><span class="k">' + esc(k.k) + '</span> ' + esc(k.ten) + '</h3>' +
-        '<div class="sub">' + esc(k.tenDay) + '</div>' +
-        '<div class="row">' + badge(k.so + ' huyệt', 'jade') + (k.gio ? badge(k.gio) : '') + (k.amDuong ? badge(k.tayChan + ' · ' + k.amDuong) : '') + '</div>' +
-        (k.hanh && k.k !== 'EX' ? '<div class="line">' + esc(k.hanh) + '</div>' : '') + '</a>';
-    });
-    html += '</div></div>';
-    app.innerHTML = html;
+    setNav('sub', 'Kinh mạch');
+    app.innerHTML = '<div class="page"><div class="phead"><h1>Kinh mạch</h1><p>12 kinh chính · Nhâm mạch · Đốc mạch · kỳ huyệt</p></div>' +
+      '<div class="tiles" style="margin-top:12px">' + KINH.map(kinhTile).join('') + '</div></div>';
   }
 
   function viewKinh(k) {
     var kn = kinhBy.get(k);
     if (!kn) return notFound('Không tìm thấy kinh ' + k);
+    setNav('sub', kn.ten);
     var pts = PTS_BY_KINH.get(k) || [];
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><a href="#/kinh">Kinh mạch</a><i>›</i><span>' + esc(kn.ten) + '</span></div>' +
-      '<div class="pt-head"><span class="code">' + esc(kn.k) + '</span><h1>' + esc(kn.ten) + '</h1><span class="py">' + esc(kn.tenDay) + '</span></div>' +
-      '<div class="pt-meta">' + badge(kn.so + ' huyệt', 'jade') + (kn.coQuan ? badge('Tạng phủ: ' + kn.coQuan) : '') +
-      (kn.amDuong ? badge('Thuộc ' + kn.amDuong + ' · ' + kn.tayChan) : '') + (kn.gio ? badge(kn.gio, 'gold') : '') + '</div>';
+    var html = '<div class="page">' +
+      '<section class="pt-hero"><div class="pt-kicker"><span class="pt-code">' + esc(kn.k) + '</span>' +
+      (kn.coQuan ? '<span class="chip">' + esc(kn.coQuan) + '</span>' : '') + '</div>' +
+      '<h1>' + esc(kn.ten) + '</h1><div class="pt-sub"><i>' + esc(kn.tenDay) + '</i></div>' +
+      '<div class="pt-tags">' + badge(kn.so + ' huyệt', 'jade') +
+      (kn.amDuong ? badge('Thuộc ' + kn.amDuong + ' · ' + kn.tayChan) : '') +
+      (kn.gio ? badge(kn.gio, 'gold') : '') + '</div></section>';
     if (pts.length && pts[0].loTrinh) {
-      html += '<section class="panel"><h2><span class="ic">∿</span>Lộ trình kinh mạch</h2><p>' + esc(pts[0].loTrinh) + '</p></section>';
+      html += '<div style="height:12px"></div>' + secCard(IC.activity, 'Lộ trình kinh mạch', '<p>' + esc(pts[0].loTrinh) + '</p>');
     }
-    html += '<div class="sec-h" style="margin-top:8px"><h2 style="font-size:20px">Danh sách huyệt theo thứ tự</h2></div>' +
-      '<div style="padding-bottom:40px">' + plist(pts, '') + '</div></div>';
+    html += '<div class="shead"><h2>Danh sách huyệt</h2><p>' + esc(pts.length) + ' huyệt theo thứ tự</p></div>' + plist(pts, '') + '</div>';
     app.innerHTML = html;
   }
 
   function viewTcList() {
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><span>Triệu chứng</span></div>' +
-      '<div class="sec-h"><h2 style="font-size:26px">Nhóm huyệt theo triệu chứng</h2><p>' + TC.length + ' nhóm · gộp từ ' + (META.counts.trieuChungGoc || 141) + ' mục chỉ định trong dữ liệu nguồn</p></div>' +
-      '<div class="tool"><input id="tq" type="search" placeholder="Lọc triệu chứng…" autocomplete="off"><span class="count" id="tcount"></span></div>' +
-      '<div class="tcgrid" id="tl" style="padding-bottom:40px"></div></div>';
+    setNav('sub', 'Triệu chứng');
+    var html = '<div class="page"><div class="phead"><h1>Triệu chứng</h1><p>' + TC.length + ' nhóm · gộp từ ' + (META.counts.trieuChungGoc || 141) + ' mục chỉ định trong dữ liệu nguồn</p></div>' +
+      '<div class="toolbar"><div class="searchbar">' + IC.search + '<input id="tq" type="search" placeholder="Lọc triệu chứng…" autocomplete="off" spellcheck="false"><button class="xbtn" id="tqx" type="button" hidden aria-label="Xoá">×</button></div><div class="fcount" id="tcount"></div></div>' +
+      '<div class="group" id="tl"></div></div>';
     app.innerHTML = html;
-    var tq = document.getElementById('tq');
+    var tq = document.getElementById('tq'), tqx = document.getElementById('tqx');
     function draw() {
       var nq = norm(tq.value.trim());
+      tqx.hidden = !nq;
       var rows = TC.filter(function (t) {
         if (!nq) return true;
         return norm(t.ten + ' ' + (t.biet || []).join(' ') + ' ' + (t.items || []).join(' ')).indexOf(nq) >= 0;
       });
       document.getElementById('tcount').textContent = rows.length + ' / ' + TC.length + ' nhóm';
       document.getElementById('tl').innerHTML = rows.map(function (t) {
-        return '<a class="tcitem" href="#/trieu-chung/' + esc(t.id) + '"><span class="dot"></span><span class="t">' + esc(t.ten) + '</span><span class="n">' + esc(t.so) + ' huyệt</span></a>';
-      }).join('') || '<p class="mut">Không có nhóm phù hợp.</p>';
+        return '<a class="grow" href="#/trieu-chung/' + esc(t.id) + '">' +
+          '<span class="gi">' + esc(t.so) + '</span>' +
+          '<span class="gt"><b>' + esc(t.ten) + '</b><span>' + esc((t.biet || []).slice(0, 4).join(' · ') || t.items.join(' · ')) + '</span></span>' + IC.chev + '</a>';
+      }).join('') || '<div class="gh">Không có nhóm phù hợp</div>';
     }
     tq.addEventListener('input', draw);
+    tqx.addEventListener('click', function () { tq.value = ''; draw(); tq.focus(); });
     draw();
   }
 
   function viewTc(id) {
     var t = tcBy.get(id);
-    if (!t) return notFound('Không tìm thấy nhóm triệu chứng ' + id);
+    if (!t) return notFound(id);
+    setNav('sub', t.ten);
     var pts = t.huyet.map(function (c) { return byId.get(c); }).filter(Boolean);
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><a href="#/trieu-chung">Triệu chứng</a><i>›</i><span>' + esc(t.ten) + '</span></div>' +
-      '<div class="pt-head"><h1>' + esc(t.ten) + '</h1></div>' +
-      '<div class="pt-meta">' + badge(t.so + ' huyệt', 'jade') + (t.biet || []).map(function (b) { return badge(b); }).join('') + '</div>';
-    html += '<section class="panel"><h2><span class="ic">Rx</span>Chỉ định gốc trong dữ liệu</h2><div class="chips">' +
-      t.items.map(function (it) { return '<span class="chip">' + esc(it) + '</span>'; }).join('') + '</div>' +
-      '<div class="note">Danh sách huyệt bên dưới gồm mọi huyệt có ít nhất một trong các chỉ định trên trong hồ sơ nguồn (Bác sĩ Lê Trọng Duy – đối chiếu WHO/KMCRIC/NRICM và phác đồ Bộ Y tế).</div></section>';
+    var html = '<div class="page">' +
+      '<section class="pt-hero"><div class="pt-kicker"><span class="pt-code">' + esc(t.so) + ' huyệt</span>' +
+      (t.biet || []).map(function (b) { return '<span class="chip">' + esc(b) + '</span>'; }).join('') + '</div>' +
+      '<h1>' + esc(t.ten) + '</h1></section>' +
+      '<div style="height:12px"></div>' +
+      secCard(IC.pulse, 'Chỉ định gốc trong dữ liệu', '<div class="chips">' + t.items.map(function (it) { return '<span class="chip soft">' + esc(it) + '</span>'; }).join('') + '</div>' +
+        '<div class="note">Danh sách huyệt bên dưới gồm mọi huyệt có ít nhất một trong các chỉ định trên trong hồ sơ nguồn (Bác sĩ Lê Trọng Duy – đối chiếu WHO/KMCRIC/NRICM và phác đồ Bộ Y tế).</div>');
     if ((t.benh || []).length) {
-      html += '<section class="panel"><h2><span class="ic">+</span>Bệnh &amp; phác đồ liên quan</h2><div class="chips">' +
-        t.benh.map(function (bid) { var b = benhBy.get(bid); return b ? chip('#/benh/' + bid, b.ten, b.huyet.length + ' huyệt', 'blue') : ''; }).join('') + '</div></section>';
+      html += '<div style="height:12px"></div>' + secCard(IC.cross, 'Bệnh & phác đồ liên quan', '<div class="chips">' +
+        t.benh.map(function (bid) { var b = benhBy.get(bid); return b ? chip('#/benh/' + bid, b.ten, b.huyet.length + ' huyệt', 'soft blue') : ''; }).join('') + '</div>');
     }
-    html += '<div class="sec-h" style="margin-top:8px"><h2 style="font-size:20px">Huyệt chủ trị</h2><p>' + pts.length + ' huyệt</p></div>' +
-      '<div style="padding-bottom:40px">' + plist(pts, '') + '</div></div>';
+    html += '<div class="shead"><h2>Huyệt chủ trị</h2><p>' + esc(pts.length) + ' huyệt</p></div>' + plist(pts, '') + '</div>';
     app.innerHTML = html;
   }
 
   function viewBenhList() {
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><span>Bệnh &amp; phác đồ</span></div>' +
-      '<div class="sec-h"><h2 style="font-size:26px">Bệnh &amp; phác đồ Bộ Y tế</h2><p>' + BENH.length + ' bệnh · ' + sum(BENH.map(function (b) { return b.the.length; })) + ' thể bệnh</p></div>' +
-      '<div class="tool"><input id="bq" type="search" placeholder="Lọc theo tên bệnh hoặc thể bệnh…" autocomplete="off"><span class="count" id="bcount"></span></div>' +
-      '<div class="grid g-cards" id="bl" style="padding-bottom:40px"></div></div>';
+    setNav('sub', 'Bệnh & phác đồ');
+    var html = '<div class="page"><div class="phead"><h1>Bệnh &amp; phác đồ</h1><p>' + BENH.length + ' bệnh · ' + BENH.reduce(function (s, b) { return s + b.the.length; }, 0) + ' thể theo hướng dẫn Bộ Y tế</p></div>' +
+      '<div class="toolbar"><div class="searchbar">' + IC.search + '<input id="bq" type="search" placeholder="Lọc theo tên bệnh hoặc thể bệnh…" autocomplete="off" spellcheck="false"><button class="xbtn" id="bqx" type="button" hidden aria-label="Xoá">×</button></div><div class="fcount" id="bcount"></div></div>' +
+      '<div class="group" id="bl"></div></div>';
     app.innerHTML = html;
-    var bq = document.getElementById('bq');
+    var bq = document.getElementById('bq'), bqx = document.getElementById('bqx');
     function draw() {
       var nq = norm(bq.value.trim());
+      bqx.hidden = !nq;
       var rows = BENH.filter(function (b) {
         if (!nq) return true;
         return norm(b.ten + ' ' + b.the.map(function (t) { return t.ten; }).join(' ')).indexOf(nq) >= 0;
       });
       document.getElementById('bcount').textContent = rows.length + ' / ' + BENH.length + ' bệnh';
       document.getElementById('bl').innerHTML = rows.map(function (b) {
-        return '<a class="card" href="#/benh/' + esc(b.id) + '"><h3>' + esc(b.ten) + '</h3>' +
-          '<div class="row">' + b.nguon.map(nguonBadge).join(' ') + badge(b.the.length + ' thể') + badge(b.huyet.length + ' huyệt', 'jade') + '</div>' +
-          '<div class="line">' + esc(b.the.map(function (t) { return t.ten.replace(/^\d+\.\s*/, ''); }).join(' · ')) + '</div></a>';
-      }).join('') || '<p class="mut">Không có bệnh phù hợp.</p>';
+        return '<a class="grow" href="#/benh/' + esc(b.id) + '">' +
+          '<span class="gi blue">' + IC.clipboard + '</span>' +
+          '<span class="gt"><b>' + esc(b.ten) + '</b><span>' + esc(b.nguon.map(nguonLabel).join(' · ') + ' · ' + b.the.length + ' thể') + '</span></span>' +
+          '<span class="gv">' + esc(b.huyet.length) + ' huyệt</span>' + IC.chev + '</a>';
+      }).join('') || '<div class="gh">Không có bệnh phù hợp</div>';
     }
     bq.addEventListener('input', draw);
+    bqx.addEventListener('click', function () { bq.value = ''; draw(); bq.focus(); });
     draw();
   }
-  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
 
   function viewBenh(id) {
     var b = benhBy.get(id);
-    if (!b) return notFound('Không tìm thấy bệnh ' + id);
-    var html = '<div class="wrap narrow"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><a href="#/benh">Bệnh &amp; phác đồ</a><i>›</i><span>' + esc(b.ten) + '</span></div>' +
-      '<div class="pt-head"><h1>' + esc(b.ten) + '</h1></div>' +
-      '<div class="pt-meta">' + b.nguon.map(nguonBadge).join(' ') + badge(b.the.length + ' thể', 'jade') + badge(b.huyet.length + ' huyệt') + '</div>' +
-      '<section class="panel"><h2><span class="ic">i</span>Phạm vi trích dẫn</h2><p class="small">Các đoạn dưới đây là phần nêu huyệt trong hướng dẫn chẩn đoán – điều trị của Bộ Y tế (điều trị không dùng thuốc) theo từng thể bệnh; giữ nguyên ngữ cảnh và điều kiện gia giảm của nguồn. Bấm mã huyệt để mở hồ sơ huyệt.</p></section>';
-    b.the.forEach(function (th, i) {
+    if (!b) return notFound(id);
+    setNav('sub', b.ten);
+    var html = '<div class="page">' +
+      '<section class="pt-hero"><div class="pt-kicker">' + b.nguon.map(nguonBadge).join('') + '</div>' +
+      '<h1>' + esc(b.ten) + '</h1>' +
+      '<div class="pt-tags">' + badge(b.the.length + ' thể', 'jade') + badge(b.huyet.length + ' huyệt') + '</div></section>' +
+      '<div style="height:12px"></div>' +
+      secCard(IC.doc, 'Phạm vi trích dẫn', '<p class="small" style="font-size:13.5px">Các đoạn dưới đây là phần nêu huyệt trong hướng dẫn chẩn đoán – điều trị của Bộ Y tế (điều trị không dùng thuốc) theo từng thể bệnh; giữ nguyên ngữ cảnh và điều kiện gia giảm của nguồn. Chạm mã huyệt để mở hồ sơ huyệt.</p>') +
+      '<div style="height:12px"></div>';
+    b.the.forEach(function (th) {
       html += '<div class="the"><h3>' + esc(th.ten === 'Chung' ? 'Phác đồ chung' : th.ten) + '</h3>' +
-        '<div class="chips" style="margin:8px 0 4px">' + th.huyet.map(function (c) {
+        '<div class="chips">' + th.huyet.map(function (c) {
           var p = byId.get(c);
-          return p ? '<a class="chip" href="#/huyet/' + esc(c) + '">' + esc(p.name) + ' <b>' + esc(c) + '</b></a>' : '';
+          return p ? '<a class="chip soft blue" href="#/huyet/' + esc(c) + '">' + esc(p.name) + ' <b>' + esc(c) + '</b></a>' : '';
         }).join('') + '</div>';
       th.items.forEach(function (it) {
         html += (it.boiCanh ? '<div class="ctx">' + esc(it.boiCanh) + '</div>' : '') +
@@ -821,156 +910,147 @@
           '<div class="ref">' + esc([it.id, it.viTri].filter(Boolean).join(' · ')) + '</div>' +
           (it.ghiChu || []).map(function (g) { return '<div class="ednote">Ghi chú: ' + esc(g) + '</div>'; }).join('');
       });
-      html += '</div>';
+      html += '</div><div style="height:12px"></div>';
     });
-    html += '<div style="height:30px"></div></div>';
+    html += '</div>';
     app.innerHTML = html;
   }
 
   function viewNhomList() {
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><span>Nhóm kinh điển</span></div>' +
-      '<div class="sec-h"><h2 style="font-size:26px">Nhóm huyệt kinh điển</h2><p>Bộ huyệt đặc biệt theo học thuyết kinh điển (Tứ tổng, Ngũ du, Nguyên lạc, Khích, Du – Mộ, Hạ hợp, Bát hội, Bát mạch giao hội…)</p></div>' +
-      '<div class="grid g-cards" style="padding-bottom:40px">' + NHOM.map(function (n) {
-        return '<a class="card" href="#/nhom/' + esc(n.id) + '"><h3>' + esc(n.ten) + '</h3><div class="sub">' + esc(n.note) + '</div>' +
-          '<div class="row">' + badge(n.items.length + ' huyệt', n.kind === 'tham-khao' ? 'gold' : 'jade') + '</div></a>';
+    setNav('sub', 'Nhóm kinh điển');
+    app.innerHTML = '<div class="page"><div class="phead"><h1>Nhóm kinh điển</h1><p>Bộ huyệt đặc biệt theo học thuyết kinh điển</p></div>' +
+      '<div class="group" style="margin-top:12px">' + NHOM.map(function (n) {
+        return '<a class="grow" href="#/nhom/' + esc(n.id) + '">' +
+          '<span class="gi violet">' + IC.star + '</span>' +
+          '<span class="gt"><b>' + esc(n.ten) + '</b><span>' + esc(n.note) + '</span></span>' +
+          '<span class="gv">' + esc(n.items.length) + ' huyệt</span>' + IC.chev + '</a>';
       }).join('') + '</div></div>';
-    app.innerHTML = html;
   }
 
   function viewNhom(id) {
     var n = nhomBy.get(id);
-    if (!n) return notFound('Không tìm thấy nhóm ' + id);
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><a href="#/nhom">Nhóm kinh điển</a><i>›</i><span>' + esc(n.ten) + '</span></div>' +
-      '<div class="pt-head"><h1>' + esc(n.ten) + '</h1></div>' +
-      '<div class="pt-meta">' + badge(n.items.length + ' huyệt', n.kind === 'tham-khao' ? 'gold' : 'jade') + badge(n.kind === 'tham-khao' ? 'Nhóm tham khảo' : 'Huyệt kinh điển') + '</div>' +
-      '<section class="panel"><p>' + esc(n.note) + '</p></section>' +
-      '<div class="plist" style="margin-bottom:40px">' + n.items.map(function (it) {
-        var p = byId.get(it.id) || {};
-        return '<a class="prow" href="#/huyet/' + esc(it.id) + '">' +
-          '<span class="code">' + esc(it.id) + '</span>' +
-          '<span class="nm">' + esc(p.name || it.id) + (p.han ? '<small class="han">' + esc(p.han) + '</small>' : '') + '</span>' +
-          '<span class="kk">' + esc((kinhBy.get(p.k) || {}).ten || '') + '</span>' +
-          '<span class="vv">' + esc(it.hocVi || '') + '</span>' +
-          '<span class="zz">' + esc(it.desc || '') + '</span></a>';
-      }).join('') + '</div></div>';
-    app.innerHTML = html;
+    if (!n) return notFound(id);
+    setNav('sub', n.ten);
+    var items = n.items.map(function (it) {
+      var p = byId.get(it.id) || {};
+      return '<a class="pitem" href="#/huyet/' + esc(it.id) + '">' +
+        '<span class="pcode ' + codeClass(p) + '">' + esc(it.id) + '</span>' +
+        '<span class="pmain"><b>' + esc(p.name || it.id) + (p.han ? ' <small>' + esc(p.han) + '</small>' : '') + '</b>' +
+        '<span>' + esc([(kinhBy.get(p.k) || {}).ten, it.hocVi].filter(Boolean).join(' · ')) + '</span>' +
+        (it.desc ? '<span class="zz">' + esc(it.desc) + '</span>' : '') + '</span>' + IC.pchev + '</a>';
+    }).join('');
+    app.innerHTML = '<div class="page">' +
+      '<section class="pt-hero"><div class="pt-kicker">' +
+      badge(n.items.length + ' huyệt', n.kind === 'tham-khao' ? 'gold' : 'jade') + badge(n.kind === 'tham-khao' ? 'Nhóm tham khảo' : 'Huyệt kinh điển') + '</div>' +
+      '<h1>' + esc(n.ten) + '</h1></section>' +
+      '<div style="height:12px"></div>' +
+      secCard(IC.star, 'Giới thiệu', '<p>' + esc(n.note) + '</p>') +
+      '<div class="shead"><h2>Danh sách huyệt</h2></div><div class="plist">' + items + '</div></div>';
   }
 
   function viewSearch(q) {
+    setNav('sub', 'Tìm kiếm');
     var res = searchAll(q);
     var groups = {};
     res.forEach(function (r) { (groups[r.e.type] = groups[r.e.type] || []).push(r); });
-    var html = '<div class="wrap"><div class="crumb"><a href="#/">Huyệt Vị</a><i>›</i><span>Tìm kiếm</span></div>' +
-      '<div class="pt-head"><h1>Kết quả cho “' + esc(q) + '”</h1></div>' +
-      '<div class="pt-meta">' + badge(res.length + ' kết quả', 'jade') + '</div>';
+    var html = '<div class="page"><div class="phead"><h1>Tìm kiếm</h1><p>' + esc(res.length + ' kết quả cho “' + q + '”') + '</p></div>';
     var order = ['huyet', 'trieu-chung', 'benh', 'nhom', 'kinh'];
     order.forEach(function (t) {
       var arr = groups[t]; if (!arr || !arr.length) return;
-      html += '<section class="sec" style="padding-top:6px"><div class="sec-h"><h2 style="font-size:20px">' + esc(TYPE_LABEL[t]) + '</h2><p>' + arr.length + ' kết quả</p></div>';
+      html += '<div class="shead"><h2>' + esc(TYPE_LABEL[t]) + '</h2><p>' + arr.length + ' kết quả</p></div>';
       if (t === 'huyet') {
         html += plist(arr.map(function (r) { return r.e.n; }), q);
       } else if (t === 'trieu-chung') {
-        html += '<div class="tcgrid">' + arr.map(function (r) { return '<a class="tcitem" href="#/trieu-chung/' + esc(r.e.id) + '"><span class="dot"></span><span class="t">' + esc(r.e.name) + '</span><span class="n">' + esc(r.e.sub) + '</span></a>'; }).join('') + '</div>';
+        html += '<div class="group">' + arr.map(function (r) {
+          return '<a class="grow" href="#/trieu-chung/' + esc(r.e.id) + '"><span class="gi">' + esc(r.e.n.so) + '</span><span class="gt"><b>' + esc(r.e.name) + '</b><span>' + esc((r.e.n.biet || []).slice(0, 4).join(' · ')) + '</span></span>' + IC.chev + '</a>';
+        }).join('') + '</div>';
+      } else if (t === 'benh') {
+        html += '<div class="group">' + arr.map(function (r) {
+          var b = r.e.n;
+          return '<a class="grow" href="#/benh/' + esc(b.id) + '"><span class="gi blue">' + IC.clipboard + '</span><span class="gt"><b>' + esc(b.ten) + '</b><span>' + esc(b.nguon.map(nguonLabel).join(' · ') + ' · ' + b.the.length + ' thể') + '</span></span><span class="gv">' + esc(b.huyet.length) + ' huyệt</span>' + IC.chev + '</a>';
+        }).join('') + '</div>';
+      } else if (t === 'nhom') {
+        html += '<div class="group">' + arr.map(function (r) {
+          var n = r.e.n;
+          return '<a class="grow" href="#/nhom/' + esc(n.id) + '"><span class="gi violet">' + IC.star + '</span><span class="gt"><b>' + esc(n.ten) + '</b><span>' + esc(n.note) + '</span></span><span class="gv">' + esc(n.items.length) + ' huyệt</span>' + IC.chev + '</a>';
+        }).join('') + '</div>';
       } else {
-        html += '<div class="grid g-cards">';
-        if (t === 'benh') {
-          arr.forEach(function (r) {
-            var b = r.e.n;
-            html += '<a class="card" href="#/benh/' + esc(b.id) + '"><h3>' + esc(b.ten) + '</h3><div class="row">' + b.nguon.map(nguonBadge).join(' ') + badge(b.the.length + ' thể') + badge(b.huyet.length + ' huyệt', 'jade') + '</div></a>';
-          });
-        } else {
-          arr.forEach(function (r) {
-            html += '<a class="card" href="' + hrefFor(r.e) + '"><h3>' + esc(r.e.name) + '</h3><div class="sub">' + esc(r.e.sub || '') + '</div></a>';
-          });
-        }
-        html += '</div>';
+        html += '<div class="tiles">' + arr.map(function (r) { return kinhTile(r.e.n); }).join('') + '</div>';
       }
-      html += '</section>';
     });
     if (!res.length) {
-      html += '<section class="panel"><p>Không tìm thấy kết quả cho “' + esc(q) + '”.</p><p class="note">Thử tên huyệt không dấu (vd: <b>hop coc</b>, <b>tuc tam ly</b>), mã huyệt (vd: <b>LI4</b>, <b>ST36</b>), tên triệu chứng (vd: <b>mat ngu</b>) hoặc tên bệnh (vd: <b>tang huyet ap</b>).</p></section>';
+      html += '<div class="group" style="margin-top:14px"><div class="gh">Không tìm thấy kết quả</div><div style="padding:4px 14px 14px;font-size:13.5px;color:var(--ink3);line-height:1.6">Thử tên huyệt không dấu (vd: <b>hop coc</b>, <b>tuc tam ly</b>), mã huyệt (vd: <b>LI4</b>, <b>ST36</b>), tên triệu chứng (vd: <b>mat ngu</b>) hoặc tên bệnh (vd: <b>tang huyet ap</b>).</div></div>';
     }
-    html += '<div style="height:40px"></div></div>';
+    html += '</div>';
     app.innerHTML = html;
   }
 
   function notFound(msg) {
-    app.innerHTML = '<div class="wrap narrow"><div class="panel" style="margin-top:30px"><h2 style="font-size:20px">Không tìm thấy</h2><p>' + esc(msg) + '</p><p><a href="#/">← Về trang chính</a></p></div></div>';
+    setNav('sub', 'Không tìm thấy');
+    app.innerHTML = '<div class="page"><div class="group" style="margin-top:14px"><div class="gh">Không tìm thấy</div><div style="padding:4px 14px 16px;font-size:14px;color:var(--ink3)">' + esc(msg || 'Nội dung không tồn tại.') + '</div></div>' +
+      '<div style="margin-top:14px">' + '<a class="chip soft" href="#/">← Về trang chính</a></div></div>';
   }
 
-  // ---- router -------------------------------------------------------------
-  var barBinding = null;
-
+  // ------------------------------------------------------------------ router
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     var qi = h.indexOf('?'); if (qi >= 0) h = h.slice(0, qi);
     var parts = h.split('/');
     var sec = decodeURIComponent(parts[0] || '');
     var id = parts[1] != null ? decodeURIComponent(parts.slice(1).join('/')) : '';
-    var ok = true;
 
-    if (sec === '' ) ok = viewHome();
+    if (sec === '') viewHome();
     else if (sec === 'huyet' && !id) viewHuyetList();
-    else if (sec === 'huyet') ok = viewPoint(id);
+    else if (sec === 'huyet') viewPoint(id);
     else if (sec === 'kinh' && !id) viewKinhList();
-    else if (sec === 'kinh') ok = viewKinh(id);
+    else if (sec === 'kinh') viewKinh(id);
     else if (sec === 'trieu-chung' && !id) viewTcList();
-    else if (sec === 'trieu-chung') ok = viewTc(id);
+    else if (sec === 'trieu-chung') viewTc(id);
     else if (sec === 'benh' && !id) viewBenhList();
-    else if (sec === 'benh') ok = viewBenh(id);
+    else if (sec === 'benh') viewBenh(id);
     else if (sec === 'nhom' && !id) viewNhomList();
-    else if (sec === 'nhom') ok = viewNhom(id);
+    else if (sec === 'nhom') viewNhom(id);
     else if (sec === 'tim') viewSearch(id);
     else notFound('Đường dẫn không hợp lệ.');
 
-    // top-level tab highlight
-    var tabKey = sec === 'huyet' || sec === 'tim' ? 'huyet' : sec;
-    document.querySelectorAll('.tabs a').forEach(function (a) {
+    var tabKey = sec === '' || sec === 'tim' ? 'home' : sec;
+    document.querySelectorAll('#tabbar .tab').forEach(function (a) {
       a.classList.toggle('on', a.getAttribute('data-tab') === tabKey);
+      if (a.getAttribute('data-tab') === tabKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (sec !== '') window.scrollTo(0, 0);
-    if (barBinding) barBinding.close();
+    scrollTopNow();
   }
 
-  // ---- boot ---------------------------------------------------------------
-  function applyTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    var b = document.getElementById('themeBtn');
-    if (b) b.textContent = t === 'dark' ? '☀' : '☾';
+  window.addEventListener('hashchange', function () { navDepth++; route(); });
+
+  // nav bottom hairline on scroll
+  function onScroll() {
+    var y = deskMq.matches ? app.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+    nav.classList.toggle('scrolled', y > 4);
   }
-  var savedTheme = 'light';
-  try { savedTheme = localStorage.getItem('huyetvi_theme') || 'light'; } catch (e) {}
-  applyTheme(savedTheme);
-  document.getElementById('themeBtn').addEventListener('click', function () {
-    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(cur);
-    try { localStorage.setItem('huyetvi_theme', cur); } catch (e) {}
-  });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  app.addEventListener('scroll', onScroll, { passive: true });
 
-  // footer
-  (function () {
-    var c = META.counts || {};
-    var ng = (META.nguon || []).map(function (s) { return '<span><b>' + esc(s.ten.split('–')[0].trim()) + '</b> – <a href="' + esc(s.url) + '" target="_blank" rel="noopener">nguồn</a></span>'; }).join('');
-    document.getElementById('foot').innerHTML =
-      '<div><b>Huyệt Vị</b> · ' + esc(c.huyet) + ' huyệt (' + esc(c.kinhHuyet) + ' kinh huyệt + ' + esc(c.kyHuyet) + ' kỳ huyệt) · ' + esc(c.benh) + ' bệnh/' + esc(c.the) + ' thể · ' + esc(c.trieuChung) + ' nhóm triệu chứng · ' + esc(c.nhom) + ' nhóm kinh điển · dữ liệu dựng ' + esc(META.built || '') + '</div>' +
-      '<div>' + ng + '</div>' +
-      '<div>Thông tin phục vụ tra cứu, học tập — không thay thế việc khám, chẩn đoán và chỉ định của bác sĩ. Không tự châm cứu tại nhà.</div>';
-  })();
-
-  barBinding = bindSearch(document.getElementById('qBar'), document.getElementById('sugBar'));
-
+  // keyboard shortcut: "/" goes home and focuses search
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && !lb.hidden) { lb.hidden = true; lb.querySelector('img').src = ''; return; }
     if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
       var t = ev.target, tag = (t.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
-      var qb = document.getElementById('qBar');
-      if (qb) { ev.preventDefault(); qb.focus(); qb.select(); }
+      ev.preventDefault();
+      function focusBig() { var qb = document.getElementById('qBig'); if (qb) { qb.focus(); qb.select(); } }
+      if (location.hash === '' || location.hash === '#/') { if (deskMq.matches) app.scrollTop = 0; window.scrollTo(0, 0); focusBig(); }
+      else { location.hash = '#/'; setTimeout(focusBig, 60); }
     }
   });
 
-  window.addEventListener('hashchange', route);
+  // service worker (http/https only — skip file://)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+
   route();
+  onScroll();
 
   // test hooks
   window.__HV = { search: searchAll, norm: norm, P: P, byId: byId };
