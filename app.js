@@ -1586,6 +1586,7 @@
       VS.tp = VS.tp === k ? '' : k;
       VS.n = 24;
       paint();
+      revealChip();
     });
     clearBtn.addEventListener('click', function () {
       VS = { q: '', by: '', tp: '', n: 24 };
@@ -1594,6 +1595,12 @@
       paint();
     });
     moreBtn.addEventListener('click', function () { VS.n += 24; paint(); });
+    function revealChip() {
+      var on = document.querySelector('#vTp .vchip.on');
+      if (on && on.scrollIntoView) {
+        try { on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (e) {}
+      }
+    }
     grid.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('.vcard') : null;
       if (b) openVideo(b.getAttribute('data-vid'), b.getAttribute('data-vt'));
@@ -1608,6 +1615,7 @@
       if (!sug.hidden) sug.hidden = true;
     }, { passive: true });
     paint();
+    revealChip();
   }
 
   // ------------------------------------------------------------------ router
