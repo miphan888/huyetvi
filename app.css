@@ -309,15 +309,45 @@ html[data-theme="dark"] .pt-hero{background:linear-gradient(160deg,var(--brand-s
 .vmeta span{display:block;margin-top:3px;font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vid:active .vthumb{transform:scale(.97)}
 
-.vmodal{position:fixed;inset:0;z-index:310;background:rgba(8,10,14,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px}
-.vsheet{width:min(720px,100%);max-width:100%;min-width:0;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-l);border:1px solid var(--line)}
-.vhead{display:flex;align-items:flex-start;gap:10px;padding:12px 12px 10px 16px}
-.vhead b{flex:1;min-width:0;font-size:14.5px;font-weight:700;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.vhead button{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--card2);color:var(--ink2);font-size:20px;line-height:1;cursor:pointer}
-.vframe{position:relative;aspect-ratio:16/9;background:#000}
-.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vfoot{display:flex;align-items:center;gap:10px;padding:12px 14px 14px;flex-wrap:wrap}
-
+.vmodal{position:fixed;inset:0;z-index:400;background:#000;overflow:hidden;touch-action:manipulation}
+.vplane{position:absolute;inset:0}
+.vstage{position:absolute;inset:0;background:#000}
+.vstage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.vload{position:absolute;inset:0;z-index:2;pointer-events:none;display:grid;place-items:center;color:#cfd6de;font-size:13px;
+  letter-spacing:.02em;background:#000;transition:opacity .25s}
+.vload[hidden]{display:none}
+.vtop{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:flex-start;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 26px calc(14px + env(safe-area-inset-left));
+  background:linear-gradient(180deg,rgba(0,0,0,.66),rgba(0,0,0,0));pointer-events:none;transition:opacity .3s}
+.vtop b{pointer-events:auto;flex:1;min-width:0;color:#fff;font-size:14px;font-weight:650;line-height:1.35;
+  text-shadow:0 1px 3px rgba(0,0,0,.6);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vclose{pointer-events:auto;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.28);
+  background:rgba(18,22,28,.55);color:#fff;display:grid;place-items:center;cursor:pointer;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.vclose svg{width:21px;height:21px}
+.vclose:hover{background:rgba(228,87,76,.92);border-color:rgba(255,255,255,.5)}
+.vfoot{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:flex-end;
+  padding:20px calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 14px;
+  background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none;transition:opacity .3s}
+.vlink{pointer-events:auto;font-size:11.5px;font-weight:650;color:rgba(255,255,255,.82);text-decoration:none;
+  padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(18,22,28,.42);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.vlink:hover{color:#fff;border-color:rgba(255,255,255,.5)}
+/* may cam doc (iOS khong khoa duoc huong): xoay khung hinh 90 do, dieu khien giu nguyen huong */
+.vmodal.vrot .vplane{width:100dvh;height:100vw;top:50%;left:50%;
+  transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
+.vmodal.vrot .vtop{padding-top:calc(8px + env(safe-area-inset-top))}
+.vhint{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:5;display:none;align-items:center;
+  gap:8px;max-width:calc(100% - 28px);padding:8px 14px 8px 11px;border-radius:999px;color:#fff;font-size:12px;
+  font-weight:650;line-height:1.3;background:rgba(18,22,28,.72);border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.45);
+  transition:opacity .45s,transform .45s;pointer-events:none}
+.vhint svg{width:19px;height:19px;flex:none;opacity:.9}
+.vhint.off{opacity:0;transform:translateX(-50%) translateY(-6px)}
+.vmodal.vrot .vhint{display:flex}
+.vmodal.vrot .vhint.off{display:flex}
+html.vopen,html.vopen body{overflow:hidden!important;overscroll-behavior:none}
+@media(min-width:900px){.vclose{width:40px;height:40px}}
 
 /* ============================ desktop top bar (mobile: hidden) ============================ */
 .topbar{display:none}

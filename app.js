@@ -507,31 +507,129 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   }
   lb.addEventListener('click', function () { lb.hidden = true; lb.querySelector('img').src = ''; });
 
-  // video modal (YouTube nocookie embed)
+  // ---- trinh phat video toan man hinh (YouTube nocookie, playsinline)
   var vmodal = document.createElement('div');
   vmodal.className = 'vmodal'; vmodal.id = 'vmodal'; vmodal.hidden = true;
-  vmodal.innerHTML = '<div class="vsheet" role="dialog" aria-modal="true" aria-label="Video hướng dẫn">' +
-    '<div class="vhead"><b id="vtitle"></b><button type="button" id="vclose" aria-label="Đóng">×</button></div>' +
-    '<div class="vframe"><iframe id="vframe" src="" title="Video hướng dẫn xác định huyệt" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
-    '<div class="vfoot"><a class="chip soft" id="vlink" href="#" target="_blank" rel="noopener">Mở trên YouTube ↗</a><span class="mut small">Nếu video không phát được, hãy mở trên YouTube.</span></div>' +
-    '</div>';
+  vmodal.innerHTML =
+    '<div class="vplane"><div class="vstage">' +
+    '<iframe id="vframe" src="" title="Video hướng dẫn xác định huyệt" ' +
+    'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+    'allowfullscreen playsinline></iframe>' +
+    '</div></div>' +
+    '<div class="vload" id="vload">Đang tải video…</div>' +
+    '<div class="vtop"><b id="vtitle"></b>' +
+    '<button type="button" class="vclose" id="vclose" aria-label="Đóng video">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" ' +
+    'stroke-width="2.1" stroke-linecap="round"/></svg></button></div>' +
+    '<div class="vhint" id="vhint"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="7.4" y="2.6" width="9.2" height="18.8" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+    '<path d="M10.6 5.1h2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+    '<path d="M2.6 8.4a6.4 6.4 0 0 0 0 7.2M21.4 8.4a6.4 6.4 0 0 1 0 7.2" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.5" stroke-linecap="round"/></svg><span>Xoay ngang điện thoại để xem toàn màn hình</span></div>' +
+    '<div class="vfoot"><a class="vlink" id="vlink" href="#" target="_blank" rel="noopener">Mở trên YouTube</a></div>';
   document.body.appendChild(vmodal);
+
+  var vFrame = document.getElementById('vframe');
+  var vLoad = document.getElementById('vload');
+  var vPushed = false;
+  var vLocked = false;
+
+  function vpCoarse() {
+    return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ||
+      ('ontouchstart' in window && window.innerWidth < 1100);
+  }
+  function vpPortrait() { return window.innerHeight > window.innerWidth; }
+
+  function vpFullscreen() {
+    var el = document.documentElement;
+    if (!vpCoarse() || !el.requestFullscreen) return;
+    el.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
+  }
+  function vpLock() {
+    var so = screen.orientation;
+    if (!so || !so.lock) return;
+    try {
+      var r = so.lock('landscape');
+      if (r && r.then) r.then(function () { vLocked = true; vpSyncRot(); }, function () {});
+    } catch (e) {}
+  }
+  function vpUnlock() {
+    var so = screen.orientation;
+    if (!so || !so.unlock) return;
+    try { so.unlock(); } catch (e) {}
+    vLocked = false;
+  }
+  // iOS khong cho khoa huong: xoay khung hinh 90 do khi may dang cam doc
+  var vHintTimer = 0;
+  function vpHint() {
+    var h = document.getElementById('vhint');
+    if (!h) return;
+    h.classList.remove('off');
+    clearTimeout(vHintTimer);
+    vHintTimer = setTimeout(function () { h.classList.add('off'); }, 3800);
+  }
+  function vpSyncRot() {
+    if (vmodal.hidden) return;
+    var rot = vpPortrait() && vpCoarse() && !vLocked;
+    var was = vmodal.classList.contains('vrot');
+    vmodal.classList.toggle('vrot', rot);
+    document.documentElement.classList.toggle('vrot-on', rot);
+    if (rot && !was) vpHint();
+  }
+
   function openVideo(id, title) {
     document.getElementById('vtitle').textContent = title || 'Video hướng dẫn';
     document.getElementById('vlink').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
-    document.getElementById('vframe').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&playsinline=1&rel=0&modestbranding=1';
+    vLoad.hidden = false;
+    vFrame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
+      '?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=1&iv_load_policy=3';
     vmodal.hidden = false;
-    document.body.style.overflow = 'hidden';
+    document.documentElement.classList.add('vopen');
+    if (!vPushed) {
+      try { history.pushState({ hvPlayer: 1 }, ''); vPushed = true; } catch (e) {}
+    }
+    vpFullscreen();
+    vpLock();
+    vpSyncRot();
   }
-  function closeVideo() {
+
+  function closeVideo(noHist) {
     if (vmodal.hidden) return;
     vmodal.hidden = true;
-    var f = document.getElementById('vframe');
-    f.removeAttribute('src');
-    document.body.style.overflow = '';
+    vmodal.classList.remove('vrot');
+    document.documentElement.classList.remove('vopen', 'vrot-on');
+    vFrame.removeAttribute('src');
+    vLoad.hidden = false;
+    vpUnlock();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    if (vPushed) {
+      vPushed = false;
+      if (!noHist) { try { history.back(); } catch (e) {} }
+    }
   }
-  vmodal.addEventListener('click', function (ev) { if (ev.target === vmodal) closeVideo(); });
-  document.getElementById('vclose').addEventListener('click', closeVideo);
+
+  vFrame.addEventListener('load', function () { vLoad.hidden = true; });
+  document.getElementById('vclose').addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    closeVideo();
+  });
+  // bam vung den quanh video (khong phai thanh dieu khien) = dong
+  vmodal.addEventListener('click', function (ev) {
+    if (ev.target.closest('.vtop') || ev.target.closest('.vfoot') || ev.target.closest('iframe')) return;
+    closeVideo();
+  });
+  window.addEventListener('popstate', function () {
+    if (vmodal.hidden) { vPushed = false; return; }
+    vPushed = false;
+    closeVideo(true);
+  });
+  window.addEventListener('resize', vpSyncRot);
+  window.addEventListener('orientationchange', function () { setTimeout(vpSyncRot, 120); });
+  if (window.screen && screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', function () { setTimeout(vpSyncRot, 60); });
+  }
 
   function fmtViews(n) {
     n = +n || 0;

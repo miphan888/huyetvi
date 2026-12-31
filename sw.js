@@ -1,5 +1,5 @@
 /* Huyệt Vị — service worker: ảnh/dữ liệu tĩnh cache-first, trang & script network-first */
-const VERSION = 'huyetvi-v16';
+const VERSION = 'huyetvi-v18';
 const ASSET_RE = /\.(?:png|jpe?g|webp|svg|ico|woff2?)$/i;
 
 self.addEventListener('install', function () { self.skipWaiting(); });
