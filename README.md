@@ -12,7 +12,7 @@
 - **Video hướng dẫn xác định huyệt**: mỗi hồ sơ huyệt kèm video YouTube tham khảo (phát ngay trong ứng dụng hoặc mở trên YouTube).
 - **Sơ đồ đường kinh (tiếng Việt)**: mỗi kinh mạch có sơ đồ đường kinh ghi tên huyệt bằng tiếng Việt ngay trên hình (bấm để phóng to), kèm cổ đồ khắc cổ (chữ Hán) để tham khảo, lộ trình kinh mạch và danh sách huyệt.
 - **Ảnh nguồn định vị**: mỗi hồ sơ huyệt hiển thị **ảnh Atlas NRICM 2020** (chuẩn Bộ Y tế) và ảnh Lãn Ông Bí Pháp, kèm **sơ đồ đường kinh** của kinh chứa huyệt (ảnh nguồn, chạm để phóng to). Không dùng sơ đồ vector tự dựng.
-- **Bản đồ theo bộ phận** dùng chính các tấm ảnh **Atlas NRICM 2020**: mỗi vùng là những ảnh giải phẫu gốc có in sẵn mã huyệt, chạm đúng **mã in trên ảnh** để xem vị trí, chủ trị và mở hồ sơ huyệt (vùng chạm sinh từ OCR nhãn, xem `tools/build_plates.py`).
+- **Bản đồ theo bộ phận = tranh huyệt vị tiếng Việt**: 9 tranh **“Tranh huyệt vị châm cứu theo Bộ Y tế”** (Bệnh viện Nguyễn Tri Phương) — tên huyệt in bằng tiếng Việt, chạm tên để xem vị trí, chủ trị và mở hồ sơ. Ảnh **Atlas NRICM 2020** (chữ Hán) vẫn giữ trong mục thu gọn để đối chiếu ảnh gốc.
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -29,9 +29,10 @@
 | `data/meta.js` | Số liệu tổng hợp, nguồn dữ liệu |
 | `data/media.js` | Danh mục ảnh sơ đồ đường kinh tiếng Việt và cổ đồ đường kinh |
 | `data/regions.js` | 9 vùng cơ thể (đầu–mặt, gáy, thân trước, thân sau, tay, chân) và danh sách huyệt từng vùng |
+| `data/moh.js` | 9 tranh huyệt vị theo Bộ Y tế + 86 vùng chạm theo tên huyệt tiếng Việt |
 | `data/plates.js` | 97 tấm ảnh Atlas NRICM 2020 + 398 vùng chạm theo mã huyệt in trên ảnh |
 | `ime.js` | Bộ gõ tiếng Việt trong trang cho mọi ô tìm kiếm (Telex như Unikey + VNI, nút Telex/VNI/Tắt) |
-| `data/img/` | Ảnh định vị Atlas NRICM 2020, sơ đồ Lãn Ông Bí Pháp, cổ đồ 14 kinh (`data/img/kinh/`) và sơ đồ đường kinh tiếng Việt (`data/img/kinhvn/`) |
+| `data/img/` | Ảnh định vị Atlas NRICM 2020, tranh Bộ Y tế (`data/img/moh/`), sơ đồ Lãn Ông Bí Pháp, cổ đồ 14 kinh (`data/img/kinh/`) và sơ đồ đường kinh tiếng Việt (`data/img/kinhvn/`) |
 
 ## Cách dùng
 
@@ -134,6 +135,17 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
   vùng chạm trong suốt đặt đúng **mã huyệt in trên ảnh** (chạm → panel tên/Hán/pinyin/vị trí/chủ trị + mở hồ sơ huyệt), nút **Phóng to** để xem ảnh lớn.
 - Danh sách huyệt trong vùng dùng **ảnh Atlas của chính huyệt đó** làm ảnh thu nhỏ; trang đầu (9 thẻ vùng) dùng tấm ảnh đầu của vùng.
 
+### Cập nhật tranh Bộ Y tế + vùng chạm
+
+```bash
+python tools/harvest_moh.py            # tải 9 tranh -> data/img/moh/, ghi data/moh.js
+python tools/build_moh_hotspots.py     # OCR tên huyệt -> vùng chạm (in bảng khớp để soát)
+```
+
+Tên trên tranh là tiếng Việt có dấu nên OCR (en-US) đọc sai nhiều; script chuẩn hoá không dấu + so khớp gần đúng
+(`difflib`), và có bảng `OVERRIDE` / `SKIP` đã soát tay trong `build_moh_hotspots.py` — sửa ở đó khi thêm tranh mới.
+
+
 ### Cập nhật vùng chạm trên ảnh Atlas
 
 ```bash
@@ -147,6 +159,7 @@ Hiện có **398 vùng chạm cho 261/374 huyệt**; huyệt còn lại vẫn n�
 
 ### Nguồn hình ảnh
 
+- **Tranh huyệt vị châm cứu theo Bộ Y tế** (9 tranh, tên huyệt tiếng Việt) — Bệnh viện Nguyễn Tri Phương, `data/img/moh/`.
 - **Atlas NRICM 2020** (361 huyệt) và **Lãn Ông Bí Pháp** (355 huyệt): ảnh định vị trong hồ sơ huyệt (`data/img/nricm`, `data/img/lanong`).
 - **Sơ đồ đường kinh**: ảnh nguồn 14 kinh (`data/img/kinhvn`, `data/img/kinh`) hiển thị trong hồ sơ huyệt và trang Kinh mạch.
 - **Video**: kết quả tìm kiếm YouTube (nhúng `youtube-nocookie`), ghi rõ nguồn kênh.

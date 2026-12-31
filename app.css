@@ -813,3 +813,12 @@ html[data-theme="dark"] .bp-plates button{background:#f7f3e8}
 .bp-main .bpmapimg{margin:0 auto;background:#fff}
 .bpci img,.bpri img,.pthumb img{object-fit:cover;padding:0}
 .bp-plates button{border-radius:9px}
+
+/* tranh Bo Y te + anh Atlas goc thu gon */
+.bp-atlas{margin-top:14px;padding:0 16px 14px}
+.bp-atlas summary{cursor:pointer;padding:14px 0 10px;font-weight:700;font-size:13px;color:var(--ink2);list-style:none}
+.bp-atlas summary::-webkit-details-marker{display:none}
+.bp-atlas summary::after{content:"\25be";float:right;color:var(--ink3);transition:transform .2s}
+.bp-atlas[open] summary::after{transform:rotate(180deg)}
+.bp-atlas .bpmapimg{margin-top:6px}
+.pt-moh .bpmapimg{cursor:zoom-in}

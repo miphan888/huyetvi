@@ -679,6 +679,15 @@
 
     var aside = '', main = '';
 
+    // ---- tranh huyet vi Bo Y te (tieng Viet) neu huyet co tren tranh
+    var mh = mohFor(p.id);
+    if (mh) {
+      aside += '<section class="card pt-moh"><div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>Tranh huyệt vị (Bộ Y tế)</h2></div>' +
+        '<div class="bpmapimg" id="ptMohBox"><img id="ptMohImg" src="' + esc(mh.chart.img) + '" alt="' + esc(mh.chart.ten) + '" loading="lazy">' +
+        '<span class="bphot sel static" style="' + hotBox(mh.hot) + '"></span></div>' +
+        '<div class="note">' + esc(mh.chart.ten) + ' · <b>' + esc(p.name) + '</b>. Chạm vào tranh để phóng to.</div></section>';
+    }
+
     // ---- gallery (aside)
     var imgs = [];
     if (p.hinh && p.hinh.nricm) imgs.push({ src: p.hinh.nricm, label: 'Atlas NRICM 2020', cap: p.hinh.caption || (p.name + ' · ' + p.code + ' · NRICM 2020') });
@@ -857,7 +866,12 @@
 
     // gallery behaviour
     if (imgs.length) {
-      var pkBox = document.getElementById('ptKinhBox');
+      var pmBox = document.getElementById('ptMohBox');
+    if (pmBox) {
+      var pmImg = document.getElementById('ptMohImg');
+      pmBox.addEventListener('click', function () { if (pmImg.naturalWidth) openLB(pmImg.src, pmImg.alt, pmImg.alt); });
+    }
+    var pkBox = document.getElementById('ptKinhBox');
     if (pkBox) {
       var pkImg = document.getElementById('ptKinhImg');
       pkBox.addEventListener('click', function () { if (pkImg.naturalWidth) openLB(pkImg.src, pkImg.alt, pkImg.alt); });
@@ -1117,6 +1131,7 @@
   KINH.forEach(function (k, i) { KINH_ORD[k.k] = i; });
 
   var PLATES = window.HUYET_PLATES || [];
+  var MOH = window.HUYET_MOH || [];
   var REGION_OF_POINT = {};
   REGIONS.forEach(function (r) { r.pts.forEach(function (c) { REGION_OF_POINT[c] = r.k; }); });
 
@@ -1143,6 +1158,29 @@
   function regionThumb(code) {
     var k = REGION_OF_POINT[code];
     return k ? regionThumbImg(k) : '';
+  }
+  function mohCharts(k) {
+    return MOH.filter(function (c) { return (c.rg || []).indexOf(k) >= 0; });
+  }
+  function mohFor(code) {
+    for (var i = 0; i < MOH.length; i++) {
+      for (var j = 0; j < MOH[i].h.length; j++) {
+        if (MOH[i].h[j].c === code) return { chart: MOH[i], hot: MOH[i].h[j] };
+      }
+    }
+    return null;
+  }
+  function hotButtons(list) {
+    return list.filter(function (h) { return byId.get(h.c); }).map(function (h) {
+      var pp = byId.get(h.c) || {};
+      return '<button type="button" class="bphot" data-c="' + esc(h.c) + '" title="' + esc((pp.name || h.c) + ' · ' + h.c) +
+        '" aria-label="' + esc(pp.name || h.c) + '" style="left:' + (h.x * 100).toFixed(2) + '%;top:' + (h.y * 100).toFixed(2) +
+        '%;width:' + (h.w * 100).toFixed(2) + '%;height:' + (h.h * 100).toFixed(2) + '%"></button>';
+    }).join('');
+  }
+  function hotBox(h) {
+    return 'left:' + (h.x * 100).toFixed(2) + '%;top:' + (h.y * 100).toFixed(2) + '%;width:' +
+      (h.w * 100).toFixed(2) + '%;height:' + (h.h * 100).toFixed(2) + '%';
   }
   function regionBy(k) {
     for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].k === k) return REGIONS[i];
@@ -1208,6 +1246,7 @@
     setNav('sub', r.ten);
     var pts = regionPoints(r);
     var pls = regionPlates(k);
+    var charts = mohCharts(k);
     var html = '<div class="page bppage"><div class="phead"><h1>' + esc(r.ten) + '</h1>' +
       '<p>' + esc(r.sub) + ' · <b>' + pts.length + '</b> huyệt</p></div>';
     html += '<div class="bp-tabs">' + REGIONS.map(function (x) {
@@ -1215,12 +1254,18 @@
     }).join('') + '</div>';
 
     html += '<div class="bp-wrap"><section class="card bp-main" id="bpMain">' +
-      '<div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>Ảnh Atlas NRICM 2020</h2>' +
+      '<div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>' +
+      (charts.length ? 'Tranh huyệt vị (Bộ Y tế)' : 'Ảnh Atlas NRICM 2020') + '</h2>' +
       '<button type="button" class="bp-names" id="bpZoom">Phóng to</button></div>' +
       '<div class="bpmapimg" id="bpMap"></div>' +
-      (pls.length > 1 ? '<div class="bp-plates" id="bpPlates"></div>' : '') +
+      '<div class="bp-plates" id="bpPlates" hidden></div>' +
       '<div class="note" id="bpNote"></div>' +
       '</section><aside class="card bp-panel" id="bpPanel">' + bpPanelHtml(null) + '</aside></div>';
+
+    if (charts.length && pls.length) {
+      html += '<details class="card bp-atlas" id="bpAtlas"><summary>Ảnh Atlas NRICM 2020 (nguồn gốc, chữ Hán) · ' +
+        pls.length + ' tấm ảnh</summary><div class="bpmapimg" id="bpAtlasMap"></div><div class="note" id="bpAtlasNote"></div></details>';
+    }
 
     html += '<div class="shead"><h2>Huyệt trong vùng</h2><p>' + pts.length + ' huyệt</p></div>' + plist(pts, '');
     app.innerHTML = html;
@@ -1229,77 +1274,134 @@
     var panel = document.getElementById('bpPanel');
     var note = document.getElementById('bpNote');
     var strip = document.getElementById('bpPlates');
-    var cur = 0;
+    var zoom = document.getElementById('bpZoom');
+    var curSrc = '';
 
-    function paintPlate(i) {
-      cur = i;
-      var pl = pls[i];
-      if (!pl) return;
-      var inReg = pl.p.filter(function (c) { return REGION_OF_POINT[c] === k; });
-      box.innerHTML = '<img src="data/img/nricm/' + esc(pl.f) + '" alt="' + esc('Ảnh Atlas vùng ' + r.ten) + '" draggable="false">' +
-        pl.h.filter(function (h) { return byId.get(h.c); }).map(function (h) {
-          var pp = byId.get(h.c) || {};
-          return '<button type="button" class="bphot" data-c="' + esc(h.c) + '" title="' + esc((pp.name || h.c) + ' · ' + h.c) +
-            '" aria-label="' + esc(pp.name || h.c) + '" style="left:' + (h.x * 100).toFixed(2) + '%;top:' + (h.y * 100).toFixed(2) +
-            '%;width:' + (h.w * 100).toFixed(2) + '%;height:' + (h.h * 100).toFixed(2) + '%"></button>';
-        }).join('');
-      note.innerHTML = 'Ảnh <b>Atlas NRICM 2020</b> (Bộ Y tế) · ' + inReg.length + ' huyệt vùng này: ' +
-        inReg.map(function (c) { return esc(c); }).join(', ') + '. Chạm mã huyệt in trên ảnh để xem vị trí và chủ trị.';
-      panel.innerHTML = bpPanelHtml(null);
-      if (strip) Array.prototype.forEach.call(strip.children, function (b, j) { b.classList.toggle('on', j === i); });
-      var im = box.querySelector('img');
-      if (im) { if (im.complete) fitBox(); else im.addEventListener('load', fitBox); }
-    }
+    var items = charts.length
+      ? charts.map(function (c) { return { src: c.img, alt: c.ten, hot: c.h, kind: 'moh' }; })
+      : pls.map(function (p) {
+        return { src: 'data/img/nricm/' + p.f, alt: 'Ảnh Atlas vùng ' + r.ten, hot: p.h, kind: 'atlas', n: p.rg[k] };
+      });
 
-    function fitBox() {
-      var im = box.querySelector('img');
+    function fitBox(el) {
+      var im = el.querySelector('img');
       if (!im || !im.naturalWidth) return;
       var cap = Math.min(window.innerHeight * 0.74, 820);
-      var w = cap * im.naturalWidth / im.naturalHeight;
-      var avail = box.parentNode.clientWidth || w;
-      box.style.maxWidth = Math.round(Math.min(w, avail)) + 'px';
-      box.style.margin = '0 auto';
+      var w = Math.min(cap * im.naturalWidth / im.naturalHeight, im.naturalWidth);
+      var avail = el.parentNode.clientWidth || w;
+      el.style.maxWidth = Math.round(Math.min(w, avail)) + 'px';
+      el.style.margin = '0 auto';
+    }
+
+    function paintMap(el, it) {
+      el.innerHTML = '<img src="' + esc(it.src) + '" alt="' + esc(it.alt) + '" draggable="false">' + hotButtons(it.hot);
+      var im = el.querySelector('img');
+      if (im) { if (im.complete) fitBox(el); else im.addEventListener('load', function () { fitBox(el); }); }
+      curSrc = it.src;
+    }
+
+    function noteFor(it) {
+      if (it.kind === 'moh') {
+        var names = it.hot.map(function (h) {
+          var pp = byId.get(h.c);
+          return pp ? esc(pp.name) : '';
+        }).filter(Boolean);
+        return '<b>Tranh huyệt vị châm cứu theo Bộ Y tế</b> (Bệnh viện Nguyễn Tri Phương) · ' + names.length +
+          ' huyệt: ' + names.join(' · ') + '. Chạm tên huyệt trên tranh để xem vị trí và chủ trị.';
+      }
+      var inReg = it.hot.filter(function (h) { return REGION_OF_POINT[h.c] === k; });
+      return 'Ảnh <b>Atlas NRICM 2020</b> (Bộ Y tế) · ' + it.n + ' huyệt vùng này: ' +
+        inReg.map(function (h) { return esc(h.c); }).join(', ') + '. Chạm mã huyệt in trên ảnh để xem.';
+    }
+
+    function paint(i) {
+      var it = items[i];
+      if (!it) return;
+      paintMap(box, it);
+      note.innerHTML = noteFor(it);
+      panel.innerHTML = bpPanelHtml(null);
+      if (strip) {
+        strip.hidden = items.length < 2;
+        Array.prototype.forEach.call(strip.children, function (b, j) { b.classList.toggle('on', j === i); });
+        var on = strip.children[i];
+        if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (e) {} }
+      }
     }
 
     if (strip) {
-      strip.innerHTML = pls.map(function (pl, i) {
-        return '<button type="button" data-i="' + i + '" title="' + esc(pl.rg[k] + ' huyệt vùng này') + '">' +
-          '<img src="data/img/nricm/' + esc(pl.f) + '" alt="" loading="lazy"><span>' + pl.rg[k] + '</span></button>';
+      strip.innerHTML = items.map(function (it, i) {
+        var badge = it.kind === 'moh' ? (it.hot.length || '') : it.n;
+        return '<button type="button" data-i="' + i + '" title="' + esc(it.alt) + '">' +
+          '<img src="' + esc(it.src) + '" alt="" loading="lazy"><span>' + badge + '</span></button>';
       }).join('');
       strip.addEventListener('click', function (ev) {
         var b = ev.target.closest ? ev.target.closest('button') : null;
-        if (b) paintPlate(+b.getAttribute('data-i'));
+        if (b) paint(+b.getAttribute('data-i'));
       });
     }
-    paintPlate(0);
+    paint(0);
 
     function select(code) {
-      var p = byId.get(code);
-      panel.innerHTML = bpPanelHtml(p);
-      Array.prototype.forEach.call(box.querySelectorAll('.bphot.sel'), function (b) { b.classList.remove('sel'); });
-      var b = box.querySelector('.bphot[data-c="' + code + '"]');
-      if (b) b.classList.add('sel');
+      panel.innerHTML = bpPanelHtml(byId.get(code) || null);
+      Array.prototype.forEach.call(document.querySelectorAll('#bpMap .bphot.sel, #bpAtlasMap .bphot.sel'), function (b) {
+        b.classList.remove('sel');
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.bphot[data-c="' + code + '"]'), function (b) {
+        if (b.closest('#bpMap') || b.closest('#bpAtlasMap')) b.classList.add('sel');
+      });
       if (window.matchMedia('(max-width: 899px)').matches) {
         panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     }
 
-    box.addEventListener('click', function (ev) {
-      var b = ev.target.closest ? ev.target.closest('.bphot') : null;
-      if (b) { ev.preventDefault(); select(b.getAttribute('data-c')); }
-    });
+    function bindMap(el) {
+      el.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('.bphot') : null;
+        if (b) { ev.preventDefault(); select(b.getAttribute('data-c')); }
+      });
+    }
+    bindMap(box);
+
+    // --- anh Atlas goc (thu gon)
+    var atlas = document.getElementById('bpAtlas');
+    if (atlas) {
+      var amap = document.getElementById('bpAtlasMap');
+      var anote = document.getElementById('bpAtlasNote');
+      var aplates = document.getElementById('bpAtlasPlates');
+      bindMap(amap);
+      var paintPlate = function (i) {
+        var p = pls[i];
+        if (!p) return;
+        paintMap(amap, { src: 'data/img/nricm/' + p.f, alt: 'Ảnh Atlas vùng ' + r.ten, hot: p.h, kind: 'atlas', n: p.rg[k] });
+        anote.innerHTML = 'Ảnh <b>Atlas NRICM 2020</b> · ' + p.rg[k] + ' huyệt vùng này.';
+        if (aplates) Array.prototype.forEach.call(aplates.children, function (b, j) { b.classList.toggle('on', j === i); });
+      };
+      if (pls.length > 1) {
+        var strip2 = document.createElement('div');
+        strip2.className = 'bp-plates';
+        strip2.innerHTML = pls.map(function (p, i) {
+          return '<button type="button" data-i="' + i + '" title="' + esc(p.rg[k] + ' huyệt vùng này') + '">' +
+            '<img src="data/img/nricm/' + esc(p.f) + '" alt="" loading="lazy"><span>' + p.rg[k] + '</span></button>';
+        }).join('');
+        strip2.addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('button') : null;
+          if (b) paintPlate(+b.getAttribute('data-i'));
+        });
+        amap.parentNode.insertBefore(strip2, anote);
+        aplates = strip2;
+      }
+      paintPlate(0);
+    }
 
     var tabOn = document.querySelector('.bp-tabs .bp-tab.on');
     if (tabOn && tabOn.scrollIntoView) {
       try { tabOn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (e) {}
     }
 
-    var zoom = document.getElementById('bpZoom');
     if (zoom) zoom.addEventListener('click', function () {
       var img = box.querySelector('img');
-      var pl = pls[cur];
       if (!img) return;
-      openLB(img.getAttribute('src'), img.alt, 'Atlas NRICM 2020 · ' + r.ten + (pl ? ' · ' + pl.f.replace(/\.(webp|svg)$/i, '') : ''));
+      openLB(img.getAttribute('src'), img.alt, img.alt);
     });
   }
 
