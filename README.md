@@ -132,10 +132,12 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
 - **Mobile = giấy kem**: nền `#faf5ea` + hoa văn lá mảnh (`images/bg-botanical.svg`), thẻ trắng ngà `#fffdf8`, viền `#e8ddc6`, xanh trầm `#14624a`, vàng đồng `#c6a15b`; chế độ tối dùng tông than ấm.
 - **Trang chủ**: khung "giấy" kép quanh ô tìm kiếm, dải số liệu 4 ô, rồi các mục *Bản đồ theo bộ phận* (9 thẻ có ảnh minh hoạ), *Triệu chứng phổ biến*, *14 Đường kinh mạch*, *Bệnh & Phác đồ*, *Huyệt đặc hiệu khuyên dùng*.
 - **Danh sách huyệt**: thẻ có ảnh minh hoạ vùng + tên + mã + kinh/vùng + vị trí + chủ trị; nhóm theo chữ cái A–Z với dải chữ cái bên phải để nhảy nhanh.
-- **Bộ phận**: tiêu đề giữa trang + công tắc **Mặt trước / Mặt sau** + danh sách vùng có ảnh thu nhỏ.
-- **Bản đồ vùng = ảnh Atlas nguồn**: trang `#/bo-phan/<mã>` hiển thị tấm ảnh **Atlas NRICM 2020** của vùng, có dải ảnh thu nhỏ để đổi tấm khác,
-  vùng chạm trong suốt đặt đúng **mã huyệt in trên ảnh** (chạm → panel tên/Hán/pinyin/vị trí/chủ trị + mở hồ sơ huyệt), nút **Phóng to** để xem ảnh lớn.
-- Danh sách huyệt trong vùng dùng **ảnh Atlas của chính huyệt đó** làm ảnh thu nhỏ; trang đầu (9 thẻ vùng) dùng tấm ảnh đầu của vùng.
+- **Bộ phận – trang chọn vùng**: hero (số vùng / huyệt / tranh), công tắc **Mặt trước / Mặt sau**, lưới thẻ lớn 1–2–3 cột;
+  mỗi thẻ là chính tranh Bộ Y tế của vùng, kèm tên vùng, mô tả, số huyệt và 3 huyệt tiêu biểu.
+- **Bộ phận – trang một vùng**: hero (vùng · số huyệt · số tranh · số kinh) → dải tab vùng → **tranh Bộ Y tế** có nút đổi tranh + **Phóng to**;
+  cột phải (máy tính) là **bảng huyệt trên tranh** (tên + mã, bấm để xem chi tiết, có nút quay lại danh sách); trên điện thoại bấm tên huyệt
+  mở **sheet chi tiết** từ đáy màn hình. Dưới cùng là danh sách huyệt trong vùng, lọc nhanh theo **kinh**.
+- Danh sách huyệt trong vùng dùng **ảnh Atlas của chính huyệt đó** làm ảnh thu nhỏ; thẻ vùng ở trang đầu dùng tranh Bộ Y tế.
 
 ### Cập nhật thư viện video
 

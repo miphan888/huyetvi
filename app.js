@@ -1188,6 +1188,40 @@
     return 'left:' + (h.x * 100).toFixed(2) + '%;top:' + (h.y * 100).toFixed(2) + '%;width:' +
       (h.w * 100).toFixed(2) + '%;height:' + (h.h * 100).toFixed(2) + '%';
   }
+  function regionCoverImg(k) {
+    var cs = mohCharts(k);
+    if (cs.length) return cs[0].img;
+    var pls = regionPlates(k);
+    return pls.length ? 'data/img/nricm/' + pls[0].f : '';
+  }
+  function regionKinhList(r) {
+    var out = [], seen = {};
+    r.pts.forEach(function (c) {
+      var p = byId.get(c);
+      if (!p) return;
+      if (!seen[p.k]) {
+        seen[p.k] = { k: p.k, ten: (kinhBy.get(p.k) || {}).ten || p.k, n: 0 };
+        out.push(seen[p.k]);
+      }
+      seen[p.k].n++;
+    });
+    out.sort(function (a, b) {
+      var ka = KINH_ORD[a.k] == null ? 99 : KINH_ORD[a.k];
+      var kb = KINH_ORD[b.k] == null ? 99 : KINH_ORD[b.k];
+      return ka - kb;
+    });
+    return out;
+  }
+  function hotCodes(hot) {
+    var out = [], seen = {};
+    (hot || []).forEach(function (h) {
+      if (byId.get(h.c) && !seen[h.c]) { seen[h.c] = 1; out.push(h.c); }
+    });
+    return out;
+  }
+  function shortChart(t) {
+    return (t || '').replace(/^Huyệt vùng /, '').replace(/^Huyệt /, '');
+  }
   function regionBy(k) {
     for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].k === k) return REGIONS[i];
     return null;
@@ -1203,24 +1237,36 @@
     setNav('brand');
     var FRONT = ['dau-mat', 'nguc-bung', 'tay-truoc', 'chan-truoc', 'ban-chan'];
     var BACK = ['dinh-dau', 'lung', 'tay-sau', 'chan-trong'];
-    var html = '<div class="page bppage"><div class="phead center"><h1>Bản đồ theo Bộ phận</h1>' +
-      '<p>' + REGIONS.length + ' vùng cơ thể · ' + P.length + ' huyệt</p></div>' +
-      '<div class="segwrap"><div class="seg" id="bpSeg"><button type="button" class="on" data-f="front">Mặt trước</button>' +
+    var html = '<div class="page bppage bpidx">' +
+      '<header class="bp-hero bpi-head"><div class="bp-hero-t"><span class="bp-kicker">Bản đồ huyệt vị</span>' +
+      '<h1>Chọn vùng cơ thể</h1>' +
+      '<p>Chín vùng cơ thể theo tranh huyệt vị châm cứu của Bộ Y tế</p></div>' +
+      '<div class="bp-facts"><span><b>' + REGIONS.length + '</b>vùng</span><span><b>' + P.length + '</b>huyệt</span>' +
+      '<span><b>' + (window.HUYET_MOH ? window.HUYET_MOH.length : 0) + '</b>tranh Bộ Y tế</span></div></header>' +
+      '<div class="segwrap"><div class="seg" id="bpSeg">' +
+      '<button type="button" class="on" data-f="front">Mặt trước</button>' +
       '<button type="button" data-f="back">Mặt sau</button></div></div>' +
-      '<div class="bplist" id="bpList"></div>' +
-      '</div>';
+      '<div class="bpigrid" id="bpList"></div></div>';
     app.innerHTML = html;
     var list = document.getElementById('bpList');
+
+    function card(r) {
+      var cs = mohCharts(r.k);
+      var pls = regionPlates(r.k);
+      var cover = regionCoverImg(r.k);
+      var names = cs.length ? hotCodes(cs[0].h).slice(0, 3).map(function (c) { return byId.get(c).name; }) : [];
+      return '<a class="bpic" href="#/bo-phan/' + esc(r.k) + '">' +
+        '<span class="bpic-img">' + (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '') +
+        '<span class="bpic-tag">' + (cs.length ? cs.length + ' tranh' : 'Atlas') + '</span></span>' +
+        '<span class="bpic-body"><b>' + esc(r.ten) + '</b>' +
+        '<span class="bpic-sub">' + esc(r.sub) + '</span>' +
+        '<span class="bpic-meta">' + r.pts.length + ' huyệt</span>' +
+        (names.length ? '<span class="bpic-pts">' + names.map(esc).join(' · ') + ' …</span>' : '') +
+        '</span></a>';
+    }
     function paint(face) {
       var keys = face === 'back' ? BACK : FRONT;
-      list.innerHTML = keys.map(function (k) {
-        var r = regionBy(k);
-        if (!r) return '';
-        return '<a class="bpr" href="#/bo-phan/' + esc(r.k) + '">' +
-          '<span class="bpri"><img src="' + esc(regionThumbImg(r.k)) + '" alt="" loading="lazy"></span>' +
-          '<span class="bprt"><b>' + esc(r.ten) + '</b><span>' + esc(r.sub) + ' · ' + r.pts.length + ' huyệt</span></span>' +
-          IC.pchev + '</a>';
-      }).join('');
+      list.innerHTML = keys.map(function (k) { var r = regionBy(k); return r ? card(r) : ''; }).join('');
     }
     paint('front');
     app.querySelectorAll('#bpSeg button').forEach(function (b) {
@@ -1250,40 +1296,43 @@
     var pts = regionPoints(r);
     var pls = regionPlates(k);
     var charts = mohCharts(k);
-    var html = '<div class="page bppage"><div class="phead"><h1>' + esc(r.ten) + '</h1>' +
-      '<p>' + esc(r.sub) + ' · <b>' + pts.length + '</b> huyệt</p></div>';
-    html += '<div class="bp-tabs">' + REGIONS.map(function (x) {
-      return '<a class="bp-tab' + (x.k === r.k ? ' on' : '') + '" href="#/bo-phan/' + esc(x.k) + '">' + esc(x.ten) + '</a>';
-    }).join('') + '</div>';
+    var kinhs = regionKinhList(r);
 
-    html += '<div class="bp-wrap"><section class="card bp-main" id="bpMain">' +
-      '<div class="card-h"><span class="card-ic">' + IC.pin + '</span><h2>' +
-      (charts.length ? 'Tranh huyệt vị (Bộ Y tế)' : 'Ảnh Atlas NRICM 2020') + '</h2>' +
-      '<button type="button" class="bp-names" id="bpZoom">Phóng to</button></div>' +
-      '<div class="bpmapimg" id="bpMap"></div>' +
-      '<div class="bp-plates" id="bpPlates" hidden></div>' +
-      '</section><aside class="card bp-panel" id="bpPanel">' + bpPanelHtml(null) + '</aside></div>';
+    var items = charts.length
+      ? charts.map(function (c) { return { src: c.img, alt: c.ten, hot: c.h, kind: 'moh', name: c.ten }; })
+      : pls.map(function (p) { return { src: 'data/img/nricm/' + p.f, alt: 'Ảnh Atlas vùng ' + r.ten, hot: p.h, kind: 'atlas', name: 'Ảnh ' + (pls.indexOf(p) + 1) }; });
+
+    var html = '<div class="page bppage">' +
+      '<header class="bp-hero"><div class="bp-hero-t"><span class="bp-kicker">Bản đồ huyệt vị</span>' +
+      '<h1>' + esc(r.ten) + '</h1><p>' + esc(r.sub) + '</p></div>' +
+      '<div class="bp-facts">' +
+      '<span><b>' + pts.length + '</b>huyệt</span>' +
+      '<span><b>' + items.length + '</b>' + (charts.length ? 'tranh Bộ Y tế' : 'tranh Atlas') + '</span>' +
+      '<span><b>' + kinhs.length + '</b>kinh mạch</span>' +
+      '</div></header>' +
+      '<div class="bp-tabs">' + REGIONS.map(function (x) {
+        return '<a class="bp-tab' + (x.k === r.k ? ' on' : '') + '" href="#/bo-phan/' + esc(x.k) + '">' + esc(x.ten) + '</a>';
+      }).join('') + '</div>' +
+      '<div class="bp-wrap"><section class="card bp-main">' +
+      '<div class="bp-main-h"><div class="bp-switch" id="bpPlates"></div>' +
+      '<button type="button" class="bp-zoom" id="bpZoom">Phóng to</button></div>' +
+      '<div class="bpmapimg" id="bpMap"></div></section>' +
+      '<aside class="card bp-panel" id="bpPanel"></aside></div>';
 
     if (charts.length && pls.length) {
       html += '<details class="card bp-atlas" id="bpAtlas"><summary>Ảnh Atlas NRICM 2020 (nguồn gốc, chữ Hán) · ' +
         pls.length + ' tấm ảnh</summary><div class="bpmapimg" id="bpAtlasMap"></div></details>';
     }
 
-    html += '<div class="shead"><h2>Huyệt trong vùng</h2><p>' + pts.length + ' huyệt</p></div>' + plist(pts, '');
+    html += '<div class="shead"><h2>Huyệt trong vùng</h2><p>' + pts.length + ' huyệt</p></div>' +
+      '<div class="bp-kf" id="bpKf"></div><div id="bpPlist"></div>';
     app.innerHTML = html;
 
     var box = document.getElementById('bpMap');
     var panel = document.getElementById('bpPanel');
     var strip = document.getElementById('bpPlates');
-    var wrap = document.querySelector('.bp-wrap');
     var zoom = document.getElementById('bpZoom');
-    var curSrc = '';
-
-    var items = charts.length
-      ? charts.map(function (c) { return { src: c.img, alt: c.ten, hot: c.h, kind: 'moh' }; })
-      : pls.map(function (p) {
-        return { src: 'data/img/nricm/' + p.f, alt: 'Ảnh Atlas vùng ' + r.ten, hot: p.h, kind: 'atlas', n: p.rg[k] };
-      });
+    var cur = 0;
 
     function fitBox(el) {
       var im = el.querySelector('img');
@@ -1294,106 +1343,195 @@
       el.style.maxWidth = Math.round(Math.min(w, avail)) + 'px';
       el.style.margin = '0 auto';
     }
-
     function paintMap(el, it) {
       el.innerHTML = '<img src="' + esc(it.src) + '" alt="' + esc(it.alt) + '" draggable="false">' + hotButtons(it.hot);
       var im = el.querySelector('img');
       if (im) { if (im.complete) fitBox(el); else im.addEventListener('load', function () { fitBox(el); }); }
-      curSrc = it.src;
     }
-
-    function paint(i) {
-      var it = items[i];
-      if (!it) return;
-      paintMap(box, it);
-      var first = null;
-      for (var z = 0; z < it.hot.length; z++) {
-        if (byId.get(it.hot[z].c)) { first = it.hot[z].c; break; }
+    function legendCodes(it) {
+      var codes = hotCodes(it.hot);
+      if (it.kind === 'atlas') {
+        var inReg = codes.filter(function (c) { return REGION_OF_POINT[c] === k; });
+        if (inReg.length) return inReg;
       }
-      if (first) select(first, true);
-      else { panel.innerHTML = ''; if (wrap) wrap.classList.add('no-sel'); }
-      if (strip) {
-        strip.hidden = items.length < 2;
-        Array.prototype.forEach.call(strip.children, function (b, j) { b.classList.toggle('on', j === i); });
-        var on = strip.children[i];
-        if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (e) {} }
+      return codes;
+    }
+    function chipHtml(c) {
+      var p = byId.get(c);
+      if (!p) return '';
+      return '<button type="button" class="bpl" data-c="' + esc(p.id) + '">' +
+        '<b>' + esc(p.name) + '</b><span>' + esc(p.code) + '</span></button>';
+    }
+    function legendHtml(it) {
+      var codes = it ? legendCodes(it) : [];
+      var body;
+      if (codes.length) {
+        body = '<div class="bp-lgrid">' + codes.map(chipHtml).join('') + '</div>';
+      } else {
+        body = '<div class="bp-lgrid">' + pts.map(function (p) { return chipHtml(p.id); }).join('') + '</div>';
       }
+      return '<div class="bp-legend-h"><b>Huyệt trên ' + (charts.length ? 'tranh' : 'ảnh') + '</b><i>' +
+        (codes.length || pts.length) + '</i></div>' + body;
     }
-
-    if (strip) {
-      strip.innerHTML = items.map(function (it, i) {
-        var badge = it.kind === 'moh' ? (it.hot.length || '') : it.n;
-        return '<button type="button" data-i="' + i + '" title="' + esc(it.alt) + '">' +
-          '<img src="' + esc(it.src) + '" alt="" loading="lazy"><span>' + badge + '</span></button>';
-      }).join('');
-      strip.addEventListener('click', function (ev) {
-        var b = ev.target.closest ? ev.target.closest('button') : null;
-        if (b) paint(+b.getAttribute('data-i'));
-      });
-    }
-    paint(0);
-
-    function select(code, silent) {
-      panel.innerHTML = bpPanelHtml(byId.get(code) || null);
-      if (wrap) wrap.classList.toggle('no-sel', !panel.innerHTML);
+    function markSel(code) {
       Array.prototype.forEach.call(document.querySelectorAll('#bpMap .bphot.sel, #bpAtlasMap .bphot.sel'), function (b) {
         b.classList.remove('sel');
       });
-      Array.prototype.forEach.call(document.querySelectorAll('.bphot[data-c="' + code + '"]'), function (b) {
-        if (b.closest('#bpMap') || b.closest('#bpAtlasMap')) b.classList.add('sel');
-      });
-      if (!silent && window.matchMedia('(max-width: 899px)').matches) {
-        panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (code) {
+        Array.prototype.forEach.call(document.querySelectorAll('.bphot[data-c="' + code + '"]'), function (b) {
+          if (b.closest('#bpMap') || b.closest('#bpAtlasMap')) b.classList.add('sel');
+        });
       }
+      Array.prototype.forEach.call(panel.querySelectorAll('.bpl'), function (b) {
+        b.classList.toggle('on', b.getAttribute('data-c') === code);
+      });
+    }
+    function paint(i) {
+      cur = i;
+      var it = items[i];
+      if (!it) return;
+      paintMap(box, it);
+      panel.innerHTML = legendHtml(it);
+      if (strip) Array.prototype.forEach.call(strip.children, function (b, j) { b.classList.toggle('on', j === i); });
+    }
+    function showChip(code) {
+      markSel(code);
+      var p = byId.get(code);
+      if (!p) return;
+      if (window.matchMedia('(max-width: 899px)').matches) { openBpSheet(p); return; }
+      panel.innerHTML = '<button type="button" class="bp-back" id="bpBack">Danh sách huyệt</button>' + bpPanelHtml(p);
+      var back = document.getElementById('bpBack');
+      if (back) back.addEventListener('click', function () { panel.innerHTML = legendHtml(items[cur]); markSel(null); });
     }
 
+    if (strip) {
+      if (items.length === 1) {
+        var only = items[0];
+        strip.classList.add('one');
+        strip.innerHTML = '<span class="bps on static">' + esc(shortChart(only.name)) +
+          '<i>' + hotCodes(only.hot).length + '</i></span>';
+      } else {
+        strip.innerHTML = items.map(function (it, i) {
+          var n = hotCodes(it.hot).length;
+          return '<button type="button" class="bps' + (i === 0 ? ' on' : '') + '" data-i="' + i + '" title="' + esc(it.alt) + '">' +
+            esc(shortChart(it.name)) + (n ? '<i>' + n + '</i>' : '') + '</button>';
+        }).join('');
+        strip.addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('.bps') : null;
+          if (b) paint(+b.getAttribute('data-i'));
+        });
+      }
+    }
+    paint(0);
+
     function bindMap(el) {
+      if (!el) return;
       el.addEventListener('click', function (ev) {
         var b = ev.target.closest ? ev.target.closest('.bphot') : null;
-        if (b) { ev.preventDefault(); select(b.getAttribute('data-c')); }
+        if (b) { ev.preventDefault(); showChip(b.getAttribute('data-c')); }
       });
     }
     bindMap(box);
+    panel.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.bpl') : null;
+      if (b) { ev.preventDefault(); showChip(b.getAttribute('data-c')); }
+    });
 
     // --- anh Atlas goc (thu gon)
     var atlas = document.getElementById('bpAtlas');
     if (atlas) {
       var amap = document.getElementById('bpAtlasMap');
-      var aplates = document.getElementById('bpAtlasPlates');
       bindMap(amap);
+      var aswitch = null;
+      if (pls.length > 1) {
+        aswitch = document.createElement('div');
+        aswitch.className = 'bp-switch sm';
+        aswitch.innerHTML = pls.map(function (p, i) {
+          return '<button type="button" class="bps' + (i === 0 ? ' on' : '') + '" data-i="' + i + '" title="' + esc(p.rg[k] + ' huyệt vùng này') + '">' +
+            'Ảnh ' + (i + 1) + '<i>' + p.rg[k] + '</i></button>';
+        }).join('');
+        amap.parentNode.insertBefore(aswitch, amap);
+      }
       var paintPlate = function (i) {
         var p = pls[i];
         if (!p) return;
-        paintMap(amap, { src: 'data/img/nricm/' + p.f, alt: 'Ảnh Atlas vùng ' + r.ten, hot: p.h, kind: 'atlas', n: p.rg[k] });
-        if (aplates) Array.prototype.forEach.call(aplates.children, function (b, j) { b.classList.toggle('on', j === i); });
+        paintMap(amap, { src: 'data/img/nricm/' + p.f, alt: 'Ảnh Atlas vùng ' + r.ten, hot: p.h, kind: 'atlas' });
+        if (aswitch) Array.prototype.forEach.call(aswitch.children, function (b, j) { b.classList.toggle('on', j === i); });
       };
-      if (pls.length > 1) {
-        var strip2 = document.createElement('div');
-        strip2.className = 'bp-plates';
-        strip2.innerHTML = pls.map(function (p, i) {
-          return '<button type="button" data-i="' + i + '" title="' + esc(p.rg[k] + ' huyệt vùng này') + '">' +
-            '<img src="data/img/nricm/' + esc(p.f) + '" alt="" loading="lazy"><span>' + p.rg[k] + '</span></button>';
-        }).join('');
-        strip2.addEventListener('click', function (ev) {
-          var b = ev.target.closest ? ev.target.closest('button') : null;
+      if (aswitch) {
+        aswitch.addEventListener('click', function (ev) {
+          var b = ev.target.closest ? ev.target.closest('.bps') : null;
           if (b) paintPlate(+b.getAttribute('data-i'));
         });
-        amap.parentNode.insertBefore(strip2, amap.nextSibling);
-        aplates = strip2;
       }
       paintPlate(0);
     }
+
+    // --- loc theo kinh + danh sach huyet
+    var kf = document.getElementById('bpKf');
+    var plistEl = document.getElementById('bpPlist');
+    var curK = '';
+    function paintList() {
+      var list = curK ? pts.filter(function (p) { return p.k === curK; }) : pts;
+      plistEl.innerHTML = plist(list, '');
+      Array.prototype.forEach.call(kf.children, function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-k') || '') === curK);
+      });
+    }
+    if (kinhs.length > 1) {
+      kf.innerHTML = '<button type="button" class="bpk on" data-k="">Tất cả<i>' + pts.length + '</i></button>' +
+        kinhs.map(function (x) {
+          return '<button type="button" class="bpk" data-k="' + esc(x.k) + '">' + esc(x.ten.replace(/^Kinh /, '')) + '<i>' + x.n + '</i></button>';
+        }).join('');
+      kf.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('.bpk') : null;
+        if (!b) return;
+        curK = b.getAttribute('data-k') || '';
+        paintList();
+      });
+    }
+    paintList();
 
     var tabOn = document.querySelector('.bp-tabs .bp-tab.on');
     if (tabOn && tabOn.scrollIntoView) {
       try { tabOn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (e) {}
     }
-
     if (zoom) zoom.addEventListener('click', function () {
       var img = box.querySelector('img');
-      if (!img) return;
-      openLB(img.getAttribute('src'), img.alt, img.alt);
+      if (img) openLB(img.getAttribute('src'), img.alt, img.alt);
     });
+  }
+
+  // --- sheet chi tiet huyet (mobile)
+  var bpSheet = null;
+  function ensureBpSheet() {
+    if (bpSheet) return bpSheet;
+    bpSheet = document.createElement('div');
+    bpSheet.className = 'bpsheet';
+    bpSheet.id = 'bpSheet';
+    bpSheet.hidden = true;
+    bpSheet.innerHTML = '<div class="bpsheet-bg" data-x="1"></div><div class="bpsheet-in" role="dialog" aria-modal="true" aria-label="Chi tiết huyệt">' +
+      '<span class="bpsheet-grip"></span>' +
+      '<button type="button" class="bpsheet-x" id="bpSheetX" aria-label="Đóng">×</button>' +
+      '<div id="bpSheetBody"></div></div>';
+    document.body.appendChild(bpSheet);
+    bpSheet.addEventListener('click', function (ev) {
+      if (ev.target.getAttribute('data-x') === '1' || ev.target.id === 'bpSheetX') closeBpSheet();
+    });
+    return bpSheet;
+  }
+  function openBpSheet(p) {
+    var el = ensureBpSheet();
+    var body = el.querySelector('#bpSheetBody');
+    body.innerHTML = '<div class="bpsheet-inner">' + bpPanelHtml(p) + '</div>';
+    el.hidden = false;
+    document.body.classList.add('bpsheet-open');
+    body.scrollTop = 0;
+  }
+  function closeBpSheet() {
+    if (!bpSheet) return;
+    bpSheet.hidden = true;
+    document.body.classList.remove('bpsheet-open');
   }
 
   // ------------------------------------------------------- video thay day benh
@@ -1668,6 +1806,7 @@
   // keyboard shortcut: "/" goes home and focuses search
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') {
+      if (bpSheet && !bpSheet.hidden) { closeBpSheet(); return; }
       if (!vmodal.hidden) { closeVideo(); return; }
       if (!lb.hidden) { lb.hidden = true; lb.querySelector('img').src = ''; return; }
     }
