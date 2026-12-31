@@ -1189,3 +1189,14 @@ html[data-theme='dark'] .bpic-img{background:#f7f3e8}
 .kinh-chart-co .chartbox{max-height:560px}
 .kinh-chart-co .chartbox img{max-height:560px;object-fit:contain}
 @media(max-width:619px){.ng-fan.lg{display:none}}
+
+
+/* the trieu chung / benh: tranh vung co the */
+.tc-img.plate{background:#fdfaf3}
+.tc-img.plate img{object-fit:contain;padding:10px 8px 6px;filter:saturate(.96)}
+.tc-img.plate::before{content:'';position:absolute;inset:6px;border:1px solid rgba(20,60,45,.10);border-radius:10px;pointer-events:none;z-index:1}
+.tc-img.plate::after{background:linear-gradient(to top,rgba(18,32,27,.22),rgba(18,32,27,0) 34%)}
+.tc-reg{position:absolute;left:10px;top:10px;font-size:10px;font-weight:750;letter-spacing:.02em;color:#20302a;
+  background:rgba(255,255,255,.92);border:1px solid rgba(20,60,45,.14);border-radius:999px;padding:3px 9px;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+@media(max-width:619px){.tc-reg{left:7px;top:7px;font-size:9px;padding:2px 7px}}

@@ -1054,12 +1054,13 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
 
     var usedCov = {};
     function card(t) {
-      var mp = pickCover('tc', t.id, usedCov) || mainPointOf('tc', t.id);
-      var src = coverFor(mp) || regionCoverImg(mp ? (REGION_OF_POINT[mp.id] || '') : '');
+      var pl = plateFor('tc', t.id);
       var sub = (t.biet || []).slice(0, 3).join(' · ') || (t.items || []).slice(0, 3).join(' · ');
       var mn = mainNames('tc', t.id, 3);
       return '<a class="tcard" href="#/trieu-chung/' + esc(t.id) + '">' +
-        '<span class="tc-img">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span class="tc-ph">' + esc(t.ten.charAt(0)) + '</span>') +
+        '<span class="tc-img' + (pl.plate ? ' plate' : '') + '">' +
+        (pl.src ? '<img src="' + esc(pl.src) + '" alt="" loading="lazy" style="object-position:' + esc(pl.pos) + '">' : '<span class="tc-ph">' + esc(t.ten.charAt(0)) + '</span>') +
+        (pl.reg ? '<span class="tc-reg">' + esc(regionShort(pl.reg)) + '</span>' : '') +
         '<span class="tc-n">' + t.so + ' huyệt</span></span>' +
         '<span class="tc-b"><b>' + esc(t.ten) + '</b>' +
         (sub ? '<span class="tc-a">' + esc(sub) + '</span>' : '') +
@@ -1121,10 +1122,11 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
 
     var usedCov = {};
     function card(b) {
-      var mp = pickCover('benh', b.id, usedCov) || mainPointOf('benh', b.id);
-      var src = coverFor(mp) || regionCoverImg(mp ? (REGION_OF_POINT[mp.id] || '') : '');
+      var pl = plateFor('benh', b.id);
       return '<a class="tcard bcard" href="#/benh/' + esc(b.id) + '">' +
-        '<span class="tc-img">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span class="tc-ph">' + esc(b.ten.charAt(0)) + '</span>') +
+        '<span class="tc-img' + (pl.plate ? ' plate' : '') + '">' +
+        (pl.src ? '<img src="' + esc(pl.src) + '" alt="" loading="lazy" style="object-position:' + esc(pl.pos) + '">' : '<span class="tc-ph">' + esc(b.ten.charAt(0)) + '</span>') +
+        (pl.reg ? '<span class="tc-reg">' + esc(regionShort(pl.reg)) + '</span>' : '') +
         '<span class="tc-n">' + b.the.length + ' thể</span></span>' +
         '<span class="tc-b"><b>' + esc(b.ten) + '</b>' +
         '<span class="tc-a">' + b.nguon.map(nguonLabel).join(' · ') + '</span>' +
@@ -1357,6 +1359,52 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       var p = byId.get(c);
       return p ? p.name : '';
     }).filter(Boolean);
+  }
+  function hashStr(t) {
+    var h = 0;
+    for (var i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) % 100003; }
+    return h;
+  }
+  function regionShort(k) {
+    var r = regionBy(k);
+    return r ? String(r.ten).replace(/\s*\(.*$/, '') : '';
+  }
+  var COND_REGION = window.HUYET_COND_REGION || { tc: {}, benh: {} };
+  function plateFor(grp, id) {
+    var fixed = ((COND_REGION[grp] || {})[id]) || '';
+    if (fixed) {
+      var fch = mohCharts(fixed);
+      var hf = hashStr(id);
+      if (fch.length) {
+        var f = fch[hf % fch.length];
+        return { src: f.img, plate: true, reg: fixed,
+                 pos: (42 + (hf % 3) * 8) + '% ' + (38 + (hf % 4) * 6) + '%' };
+      }
+      var fc = regionCoverImg(fixed);
+      if (fc) return { src: fc, plate: false, reg: fixed, pos: '50% 42%' };
+    }
+    var rk = rankOf(grp, id);
+    var codes = (rk && rk.m) || [];
+    var cnt = {}, best = '', bestN = 0;
+    codes.forEach(function (c) {
+      var reg = REGION_OF_POINT[c];
+      if (!reg) return;
+      cnt[reg] = (cnt[reg] || 0) + 1;
+      if (cnt[reg] > bestN) { bestN = cnt[reg]; best = reg; }
+    });
+    if (!best) {
+      var p = mainPointOf(grp, id);
+      best = p ? (REGION_OF_POINT[p.id] || '') : '';
+    }
+    var chs = best ? mohCharts(best) : [];
+    var h = hashStr(id);
+    if (chs.length) {
+      var ch = chs[h % chs.length];
+      return { src: ch.img, plate: true, reg: best,
+               pos: (46 + (h % 4) * 3) + '% ' + (32 + (h % 3) * 9) + '%' };
+    }
+    var cov = regionCoverImg(best) || coverFor(pickCover(grp, id));
+    return { src: cov || '', plate: false, reg: best, pos: '50% 42%' };
   }
   function baseLetter(t) {
     var n = norm(t || '');
