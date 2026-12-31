@@ -336,7 +336,8 @@ html[data-theme="dark"] .pt-hero{background:linear-gradient(160deg,var(--brand-s
 /* may cam doc (iOS khong khoa duoc huong): xoay khung hinh 90 do, dieu khien giu nguyen huong */
 .vmodal.vrot .vplane{width:100dvh;height:100vw;top:50%;left:50%;
   transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
-.vmodal.vrot .vtop{padding-top:calc(8px + env(safe-area-inset-top))}
+.vmodal.vrot .vtop{padding-top:calc(8px + env(safe-area-inset-top));justify-content:flex-end}
+.vmodal.vrot .vtop b{display:none}
 .vhint{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:5;display:none;align-items:center;
   gap:8px;max-width:calc(100% - 28px);padding:8px 14px 8px 11px;border-radius:999px;color:#fff;font-size:12px;
   font-weight:650;line-height:1.3;background:rgba(18,22,28,.72);border:1px solid rgba(255,255,255,.22);
