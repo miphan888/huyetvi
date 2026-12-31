@@ -822,3 +822,6 @@ html[data-theme="dark"] .bp-plates button{background:#f7f3e8}
 .bp-atlas[open] summary::after{transform:rotate(180deg)}
 .bp-atlas .bpmapimg{margin-top:6px}
 .pt-moh .bpmapimg{cursor:zoom-in}
+
+.bp-panel:empty{display:none}
+.bp-wrap.no-sel{grid-template-columns:minmax(0,1fr)}
