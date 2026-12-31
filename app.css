@@ -1254,3 +1254,12 @@ body.a2hs-open{overflow:hidden}
 .a2hs-copy{flex:1.3;padding:12px 10px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);
   color:var(--ink2);font-size:13px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s}
 .a2hs-copy.ok{border-color:var(--brand);color:var(--brand)}
+
+/* nhan nguon tren the Huyet chinh */
+.hcs{display:inline-block;margin-right:6px;padding:1px 5px;border-radius:5px;font-size:9px;font-weight:800;
+  letter-spacing:.06em;vertical-align:1px}
+.hcs.byt{color:#7a4a00;background:#ffe4a0}
+.hcs.n3{color:#0d5c43;background:#d6f1e4}
+.hcs.n2{color:#4a5568;background:#e9edf2}
+.hcw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcb-n{margin:10px 2px 0;font-size:10.5px;line-height:1.45;color:var(--ink4)}

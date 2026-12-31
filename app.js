@@ -457,14 +457,30 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
 
   // ---- huyet chinh (xep hang theo chi dinh + kinh dien)
   function rankOf(grp, id) { return ((RANKS[grp] || {})[id]) || null; }
+  function rankReset() { rankNoteShown = false; }
   function rankMap(rk) {
     var m = {};
     ((rk && rk.m) || []).forEach(function (c, i) { m[c] = i + 1; });
     return m;
   }
+  function rankBadge(tag, txt) {
+    var t = tag || '';
+    if (!t && txt) {
+      if (/BYT|phác đồ Bộ Y tế|chủ huyệt/.test(txt)) t = 'BYT';
+      else { var mm = /^(\d)\/3/.exec(txt); if (mm) t = mm[1] + '/3'; }
+    }
+    if (!t) return '';
+    if (t === 'BYT') return '<span class="hcs byt">BYT</span>';
+    if (/^\d\/3$/.test(t)) return '<span class="hcs n' + t[0] + '">' + t + '</span>';
+    return '';
+  }
+  var rankNoteShown = false;
   function rankBlock(title, rk, sub) {
     if (!rk || !(rk.m || []).length) return '';
-    var w = rk.w || {};
+    var withNote = !rankNoteShown;
+    if (withNote) rankNoteShown = true;
+    var w = rk.w || {}, sg = rk.s || {}, hasByt = false;
+    rk.m.forEach(function (c) { if (sg[c] === 'BYT' || /BYT|chủ huyệt/.test(w[c] || '')) hasByt = true; });
     return '<section class="hcb"><div class="hcb-h"><b>' + esc(title) + '</b>' +
       (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div><div class="hcg">' +
       rk.m.map(function (c, i) {
@@ -473,8 +489,12 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
         return '<a class="hcc' + (i === 0 ? ' top' : '') + '" href="#/huyet/' + esc(c) + '">' +
           '<span class="hcr">' + (i + 1) + '</span>' +
           '<span class="hcn"><b>' + esc(p.name) + '</b><span>' + esc(p.code) + '</span></span>' +
-          (w[c] ? '<span class="hcw">' + esc(w[c]) + '</span>' : '') + '</a>';
-      }).join('') + '</div></section>';
+          (w[c] ? '<span class="hcw" title="' + esc(w[c]) + '">' + rankBadge(sg[c], w[c]) + esc(w[c]) + '</span>' : '') + '</a>';
+      }).join('') + '</div>' +
+      (withNote ? '<p class="hcb-n">' + (hasByt
+        ? 'Xếp theo văn bản hướng dẫn của Bộ Y tế: huyệt đứng đầu công thức huyệt của thể bệnh.'
+        : 'Xếp theo mức đồng thuận của 3 nguồn tra cứu độc lập (Bác sĩ Duy · Việt Minh Dương · Lãn Ông).')
+      + '</p>' : '') + '</section>';
   }
 
   // lightbox
@@ -1164,7 +1184,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     if (rk) html += rankBlock('Huyệt chính của phác đồ', rk, b.the.length + ' thể') + '<div style="height:12px"></div>';
     b.the.forEach(function (th) {
       html += '<div class="the"><h3>' + esc(th.ten === 'Chung' ? 'Phác đồ chung' : th.ten) + '</h3>' +
-        rankBlock('Huyệt chính thể này', rkThe[b.the.indexOf(th)] || null, '') +
+        (b.the.length > 1 ? rankBlock('Huyệt chính thể này', rkThe[b.the.indexOf(th)] || null, '') : '') +
         '<div class="chips">' + th.huyet.filter(function (c) { return !rankMap(rkThe[b.the.indexOf(th)])[c]; }).map(function (c) {
           var p = byId.get(c);
           return p ? '<a class="chip soft blue" href="#/huyet/' + esc(c) + '">' + esc(p.name) + ' <b>' + esc(c) + '</b></a>' : '';
@@ -1975,6 +1995,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   // ------------------------------------------------------------------ router
   var barBinding = null;
   function route() {
+    rankReset();
     var h = location.hash.replace(/^#\/?/, '');
     var qi = h.indexOf('?'); if (qi >= 0) h = h.slice(0, qi);
     var parts = h.split('/');
