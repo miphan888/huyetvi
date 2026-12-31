@@ -31,6 +31,7 @@
 | `data/media.js` | Danh mục ảnh sơ đồ đường kinh tiếng Việt và cổ đồ đường kinh |
 | `data/regions.js` | 9 vùng cơ thể (đầu–mặt, gáy, thân trước, thân sau, tay, chân) và danh sách huyệt từng vùng |
 | `data/moh.js` | 9 tranh huyệt vị theo Bộ Y tế + 86 vùng chạm theo tên huyệt tiếng Việt |
+| `data/ranks.js` | xếp hạng huyệt chính cho 59 triệu chứng, 27 bệnh (từng thể) và 8 huyệt trọng tâm mỗi vùng |
 | `data/teachers.js` | 666 video của 2 thầy + 35 chủ đề (tên, số lượt xem, kênh, thời lượng, thẻ chủ đề) |
 | `data/plates.js` | 97 tấm ảnh Atlas NRICM 2020 + 398 vùng chạm theo mã huyệt in trên ảnh |
 | `ime.js` | Bộ gõ tiếng Việt trong trang cho mọi ô tìm kiếm (Telex như Unikey + VNI, nút Telex/VNI/Tắt) |
@@ -130,13 +131,18 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
 
 - **Logo mới**: huy hiệu âm–dương xanh ngọc + vàng đồng, tách từ bộ thiết kế (`icons/logo-emblem.png`, 512 px, nền trong suốt) và dùng cho cả favicon, icon PWA, apple-touch-icon.
 - **Mobile = giấy kem**: nền `#faf5ea` + hoa văn lá mảnh (`images/bg-botanical.svg`), thẻ trắng ngà `#fffdf8`, viền `#e8ddc6`, xanh trầm `#14624a`, vàng đồng `#c6a15b`; chế độ tối dùng tông than ấm.
+- **Huyệt chính (xếp hạng)**: mỗi trang triệu chứng / bệnh có khối **Huyệt chính** – 3–5 huyệt quan trọng nhất, xếp theo
+  chỉ định ghi trong hồ sơ, trích dẫn kinh điển (Tứ tổng huyệt…), vai trò đặc biệt (Nguyên/Lạc/Khích/Mộ/Bội du/Hội), độ phổ
+  quát và phối huyệt; mỗi thẻ ghi rõ lý do. Danh sách bên dưới đưa các huyệt chính lên đầu và gắn nhãn **Chính**. Trang một
+  huyệt có thêm thẻ **Huyệt chính cho** (những chứng/bệnh mà huyệt đó là chủ huyệt). Sinh bằng `tools/build_ranks.py`.
 - **Trang chủ**: khung "giấy" kép quanh ô tìm kiếm, dải số liệu 4 ô, rồi các mục *Bản đồ theo bộ phận* (9 thẻ có ảnh minh hoạ), *Triệu chứng phổ biến*, *14 Đường kinh mạch*, *Bệnh & Phác đồ*, *Huyệt đặc hiệu khuyên dùng*.
 - **Danh sách huyệt**: thẻ có ảnh minh hoạ vùng + tên + mã + kinh/vùng + vị trí + chủ trị; nhóm theo chữ cái A–Z với dải chữ cái bên phải để nhảy nhanh.
 - **Bộ phận – trang chọn vùng**: hero (số vùng / huyệt / tranh), công tắc **Mặt trước / Mặt sau**, lưới thẻ lớn 1–2–3 cột;
   mỗi thẻ là chính tranh Bộ Y tế của vùng, kèm tên vùng, mô tả, số huyệt và 3 huyệt tiêu biểu.
-- **Bộ phận – trang một vùng**: hero (vùng · số huyệt · số tranh · số kinh) → dải tab vùng → **tranh Bộ Y tế** có nút đổi tranh + **Phóng to**;
-  cột phải (máy tính) là **bảng huyệt trên tranh** (tên + mã, bấm để xem chi tiết, có nút quay lại danh sách); trên điện thoại bấm tên huyệt
-  mở **sheet chi tiết** từ đáy màn hình. Dưới cùng là danh sách huyệt trong vùng, lọc nhanh theo **kinh**.
+- **Bộ phận – trang một vùng**: hero (vùng · số huyệt · số tranh · số kinh) → dải tab vùng → **tranh Bộ Y tế** có nút đổi tranh
+  + **Phóng to**; cột phải (máy tính) là **Huyệt trọng tâm** – 8 huyệt quan trọng nhất của vùng, mỗi dòng ghi số chứng/bệnh
+  mà huyệt là chủ huyệt; bấm một dòng (hoặc một tên trên tranh) mở chi tiết, nút **← Danh sách huyệt** quay lại. Trên điện thoại
+  bấm tên huyệt mở **sheet chi tiết** từ đáy màn hình. Dưới cùng là danh sách huyệt trong vùng, lọc nhanh theo **kinh**.
 - Danh sách huyệt trong vùng dùng **ảnh Atlas của chính huyệt đó** làm ảnh thu nhỏ; thẻ vùng ở trang đầu dùng tranh Bộ Y tế.
 
 ### Cập nhật thư viện video
@@ -156,6 +162,9 @@ Muốn thêm chủ đề: sửa `TOPICS` trong `tools/harvest_teachers.py` rồi
 ```bash
 python tools/harvest_moh.py            # tải 9 tranh -> data/img/moh/, ghi data/moh.js
 python tools/build_moh_hotspots.py     # OCR tên huyệt -> vùng chạm (in bảng khớp để soát)
+python tools/fix_moh_boxes.py         # nới hộp nhãn cho phủ hết chữ in (không đổi mapping)
+python tools/fix_moh_codes.py         # sửa các nhãn bị OCR gán sai mã (bảng FIX đã soát tay)
+python tools/build_ranks.py           # xếp hạng huyệt chính -> data/ranks.js
 ```
 
 Tên trên tranh là tiếng Việt có dấu nên OCR (en-US) đọc sai nhiều; script chuẩn hoá không dấu + so khớp gần đúng

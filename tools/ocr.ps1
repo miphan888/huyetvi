@@ -1,4 +1,4 @@
-param([string]$ImagePath, [string]$OutPath)
+param([string]$ImagePath, [string]$OutPath, [switch]$Words)
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
   $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
@@ -35,6 +35,21 @@ foreach ($line in $result.Lines) {
     w = [math]::Round($maxX - $minX, 1); h = [math]::Round($maxY - $minY, 1)
     t = $line.Text
   })
+}
+
+if ($Words) {
+  $wl = New-Object System.Collections.ArrayList
+  foreach ($line in $result.Lines) {
+    foreach ($w in $line.Words) {
+      $r = $w.BoundingRect
+      $null = $wl.Add([pscustomobject]@{ x = [math]::Round($r.X, 1); y = [math]::Round($r.Y, 1); w = [math]::Round($r.Width, 1); h = [math]::Round($r.Height, 1); t = $w.Text })
+    }
+  }
+  $obj = [pscustomobject]@{ lines = $list; words = $wl }
+  $json = $obj | ConvertTo-Json -Compress -Depth 5
+  [System.IO.File]::WriteAllText($OutPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+  Write-Output ('lines=' + $list.Count + ' words=' + $wl.Count)
+  exit
 }
 
 $json = $list | ConvertTo-Json -Compress -Depth 4
