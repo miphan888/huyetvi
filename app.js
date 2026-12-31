@@ -2053,3 +2053,161 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   window.__HV = { search: searchAll, norm: norm, P: P, byId: byId, regions: REGIONS, plates: PLATES };
   if (window.VI_IME) { document.querySelectorAll('input[type="search"], input.bpf').forEach(function (i) { window.VI_IME.attach(i); }); }
 })();
+
+  // ------------------------------------------------------------------ add to home screen
+  (function () {
+    var SS = 'huyetvi_a2hs_snooze';
+    var el = null, tip = null, sheet = null, tipTimer = null;
+
+    function standalone() {
+      try {
+        if (window.navigator.standalone === true) return true;
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+        if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+        if (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+      } catch (e) {}
+      return document.referrer.indexOf('android-app://') === 0;
+    }
+    function isMobile() {
+      var coarse = false;
+      try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+      return coarse || window.innerWidth < 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    }
+    function snoozed() {
+      try { return sessionStorage.getItem(SS) === '1'; } catch (e) { return false; }
+    }
+    function isIOS() {
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) return true;
+      return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    }
+
+    function build() {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'a2hs';
+      el.id = 'a2hs';
+      el.hidden = true;
+      el.setAttribute('aria-label', 'Thêm Huyệt Vị vào màn hình chính');
+      el.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6h-3.2v-6h-6.4v6H5.6A1.6 1.6 0 0 1 4 19z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>' +
+        '<span class="a2hs-plus" aria-hidden="true">+</span>';
+      document.body.appendChild(el);
+
+      tip = document.createElement('span');
+      tip.className = 'a2hs-tip';
+      tip.textContent = 'Thêm vào màn hình chính';
+      tip.hidden = true;
+      document.body.appendChild(tip);
+
+      el.addEventListener('click', onClick);
+    }
+
+    function placeTip() {
+      if (!el || !tip) return;
+      var r = el.getBoundingClientRect();
+      tip.style.top = Math.round(r.top + r.height / 2 - 15) + 'px';
+      tip.style.right = Math.round(window.innerWidth - r.left + 10) + 'px';
+    }
+    function showTip(ms) {
+      if (!tip || tip.hidden === false) return;
+      placeTip();
+      tip.hidden = false;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { tip.hidden = true; }, ms || 4200);
+    }
+
+    function show() {
+      if (!el) build();
+      if (standalone() || snoozed() || !isMobile()) { hide(); return; }
+      el.hidden = false;
+      if (!sessionStorage.getItem('huyetvi_a2hs_seen')) {
+        try { sessionStorage.setItem('huyetvi_a2hs_seen', '1'); } catch (e) {}
+        setTimeout(function () { showTip(4600); }, 1200);
+      }
+    }
+    function hide() {
+      if (el) el.hidden = true;
+      if (tip) tip.hidden = true;
+    }
+
+    function sheetHtml() {
+      var ios = isIOS();
+      var steps = ios
+        ? ['<b>Nhấn nút Chia sẻ</b> (ô vuông có mũi tên) ở thanh dưới Safari.',
+           'Chọn <b>Thêm vào Màn hình chính</b>.',
+           'Nhấn <b>Thêm</b> ở góc phải — biểu tượng Huyệt Vị sẽ nằm trên màn hình.'.replace(/^/, '')]
+        : ['<b>Mở menu ⋮</b> của trình duyệt (góc phải trên).',
+           'Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.',
+           'Nhấn <b>Thêm / Cài đặt</b> — Huyệt Vị sẽ mở toàn màn hình như một app.'];
+      return '<div class="a2hs-bg" data-x="1"></div><div class="a2hs-in" role="dialog" aria-modal="true" aria-label="Thêm vào màn hình chính">' +
+        '<span class="a2hs-grip"></span>' +
+        '<button type="button" class="a2hs-x" id="a2hsX" aria-label="Đóng">×</button>' +
+        '<div class="a2hs-hd"><span class="a2hs-em"><img src="icons/logo-emblem.png" alt=""></span>' +
+        '<div><b>Thêm vào màn hình chính</b><span>Mở Huyệt Vị toàn màn hình, không cần trình duyệt.</span></div></div>' +
+        '<ol class="a2hs-steps">' + steps.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol>' +
+        (ios ? '<p class="a2hs-note">Safari không cho ứng dụng tự thêm — chỉ cần làm 1 lần, sau đó mở từ biểu tượng.</p>' : '') +
+        '<div class="a2hs-acts"><button type="button" class="a2hs-skip" id="a2hsSkip">Để sau</button>' +
+        '<button type="button" class="a2hs-ok" id="a2hsOk">Đã hiểu</button></div></div>';
+    }
+    function openSheet() {
+      if (!sheet) {
+        sheet = document.createElement('div');
+        sheet.className = 'a2hs-sheet';
+        sheet.id = 'a2hsSheet';
+        sheet.hidden = true;
+        document.body.appendChild(sheet);
+        sheet.addEventListener('click', function (ev) {
+          var t = ev.target;
+          if (t.getAttribute('data-x') === '1' || t.id === 'a2hsX' || t.id === 'a2hsOk') closeSheet();
+          if (t.id === 'a2hsSkip') snooze();
+        });
+      }
+      sheet.innerHTML = sheetHtml();
+      sheet.hidden = false;
+      document.body.classList.add('a2hs-open');
+    }
+    function closeSheet() {
+      if (!sheet) return;
+      sheet.hidden = true;
+      document.body.classList.remove('a2hs-open');
+    }
+    function snooze() {
+      try { sessionStorage.setItem(SS, '1'); } catch (e) {}
+      closeSheet();
+      hide();
+    }
+
+    function onClick() {
+      if (tip) tip.hidden = true;
+      var ev = window.__a2hsEvt;
+      if (ev && typeof ev.prompt === 'function') {
+        window.__a2hsEvt = null;
+        ev.prompt();
+        if (ev.userChoice && ev.userChoice.then) {
+          ev.userChoice.then(function (r) {
+            if (r && r.outcome === 'accepted') hide();
+          });
+        }
+        return;
+      }
+      openSheet();
+    }
+
+    window.addEventListener('a2hs-available', show);
+    window.addEventListener('a2hs-installed', function () { hide(); closeSheet(); });
+    window.addEventListener('resize', function () {
+      if (!el || el.hidden) return;
+      if (standalone() || !isMobile()) hide(); else if (tip && !tip.hidden) placeTip();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
+    });
+    try {
+      var mq = window.matchMedia('(display-mode: standalone)');
+      if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (e.matches) hide(); });
+    } catch (e) {}
+
+    window.__a2hs = { show: show, hide: hide, standalone: standalone, isMobile: isMobile, open: openSheet };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
+    else show();
+  })();
