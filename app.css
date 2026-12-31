@@ -1240,10 +1240,17 @@ html[data-theme='dark'] .bpic-img{background:#f7f3e8}
 .a2hs-steps li{font-size:13.5px;color:var(--ink2);line-height:1.45}
 .a2hs-steps li b{color:var(--ink)}
 .a2hs-note{margin:12px 0 0;font-size:11.5px;color:var(--ink4);line-height:1.5}
-.a2hs-acts{display:flex;gap:10px;margin-top:16px}
+.a2hs-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.a2hs-acts .a2hs-copy{flex:1 0 100%}
 .a2hs-skip{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);
   color:var(--ink2);font-size:13.5px;font-weight:650;cursor:pointer}
 .a2hs-ok{flex:1.4;padding:12px;border-radius:12px;border:1px solid var(--brand);background:var(--brand);
   color:#fff;font-size:13.5px;font-weight:750;cursor:pointer}
 body.a2hs-open{overflow:hidden}
 @media(min-width:900px) and (pointer:fine){.a2hs,.a2hs-tip{display:none}}
+
+.a2hs-steps li .a2hs-ic{display:inline-flex;vertical-align:-4px;margin:0 2px;color:var(--brand)}
+.a2hs-steps li .a2hs-ic svg{width:17px;height:17px;display:block}
+.a2hs-copy{flex:1.3;padding:12px 10px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);
+  color:var(--ink2);font-size:13px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s}
+.a2hs-copy.ok{border-color:var(--brand);color:var(--brand)}

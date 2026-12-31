@@ -2130,24 +2130,62 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       if (tip) tip.hidden = true;
     }
 
+    var SHARE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2v10.2M12 3.2 8.4 6.9M12 3.2l3.6 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.4 10.4H5.2A1.4 1.4 0 0 0 3.8 11.8v7.6a1.4 1.4 0 0 0 1.4 1.4h13.6a1.4 1.4 0 0 0 1.4-1.4v-7.6a1.4 1.4 0 0 0-1.4-1.4h-1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    function iosBrowser() {
+      var ua = navigator.userAgent;
+      if (/CriOS/i.test(ua)) return 'Chrome';
+      if (/FxiOS/i.test(ua)) return 'Firefox';
+      if (/EdgiOS/i.test(ua)) return 'Edge';
+      if (/OPiOS/i.test(ua)) return 'Opera';
+      return 'Safari';
+    }
     function sheetHtml() {
       var ios = isIOS();
-      var steps = ios
-        ? ['<b>Nhấn nút Chia sẻ</b> (ô vuông có mũi tên) ở thanh dưới Safari.',
-           'Chọn <b>Thêm vào Màn hình chính</b>.',
-           'Nhấn <b>Thêm</b> ở góc phải — biểu tượng Huyệt Vị sẽ nằm trên màn hình.'.replace(/^/, '')]
-        : ['<b>Mở menu ⋮</b> của trình duyệt (góc phải trên).',
-           'Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.',
-           'Nhấn <b>Thêm / Cài đặt</b> — Huyệt Vị sẽ mở toàn màn hình như một app.'];
+      var br = ios ? iosBrowser() : '';
+      var safari = ios && br === 'Safari';
+      var steps;
+      if (safari) {
+        steps = ['<b>Nhấn nút Chia sẻ</b> <span class="a2hs-ic">' + SHARE_IC + '</span> ở thanh dưới Safari.',
+                 'Chọn <b>Thêm vào Màn hình chính</b>.',
+                 'Nhấn <b>Thêm</b> ở góc phải — biểu tượng Huyệt Vị sẽ nằm trên màn hình.'];
+      } else if (ios) {
+        steps = ['Đang mở bằng <b>' + br + '</b> — chỉ <b>Safari</b> mới thêm được vào màn hình chính trên iPhone.',
+                 'Bấm <b>Sao chép liên kết</b>, dán sang Safari rồi mở.',
+                 'Trong Safari: <b>Chia sẻ</b> <span class="a2hs-ic">' + SHARE_IC + '</span> → <b>Thêm vào Màn hình chính</b> → <b>Thêm</b>.'];
+      } else {
+        steps = ['<b>Mở menu ⋮</b> của trình duyệt (góc phải trên).',
+                 'Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.',
+                 'Nhấn <b>Thêm / Cài đặt</b> — Huyệt Vị sẽ mở toàn màn hình như một app.'];
+      }
       return '<div class="a2hs-bg" data-x="1"></div><div class="a2hs-in" role="dialog" aria-modal="true" aria-label="Thêm vào màn hình chính">' +
         '<span class="a2hs-grip"></span>' +
         '<button type="button" class="a2hs-x" id="a2hsX" aria-label="Đóng">×</button>' +
         '<div class="a2hs-hd"><span class="a2hs-em"><img src="icons/logo-emblem.png" alt=""></span>' +
         '<div><b>Thêm vào màn hình chính</b><span>Mở Huyệt Vị toàn màn hình, không cần trình duyệt.</span></div></div>' +
         '<ol class="a2hs-steps">' + steps.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol>' +
-        (ios ? '<p class="a2hs-note">Safari không cho ứng dụng tự thêm — chỉ cần làm 1 lần, sau đó mở từ biểu tượng.</p>' : '') +
-        '<div class="a2hs-acts"><button type="button" class="a2hs-skip" id="a2hsSkip">Để sau</button>' +
+        (ios ? '<p class="a2hs-note">Apple không cho trang web tự thêm vào màn hình chính (không có cách nào gọi thẳng) — chỉ cần làm 1 lần, sau đó mở từ biểu tượng.</p>' : '') +
+        '<div class="a2hs-acts">' +
+        (ios && !safari ? '<button type="button" class="a2hs-copy" id="a2hsCopy">Sao chép liên kết</button>' : '') +
+        '<button type="button" class="a2hs-skip" id="a2hsSkip">Để sau</button>' +
         '<button type="button" class="a2hs-ok" id="a2hsOk">Đã hiểu</button></div></div>';
+    }
+    function copyLink(btn) {
+      var url = location.href.split('#')[0];
+      function done() {
+        btn.textContent = 'Đã sao chép ✓';
+        btn.classList.add('ok');
+        setTimeout(function () { btn.textContent = 'Sao chép liên kết'; btn.classList.remove('ok'); }, 2200);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, fallback);
+      } else fallback();
+      function fallback() {
+        var t = document.createElement('textarea');
+        t.value = url; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = url; }
+        document.body.removeChild(t);
+      }
     }
     function openSheet() {
       if (!sheet) {
@@ -2160,6 +2198,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
           var t = ev.target;
           if (t.getAttribute('data-x') === '1' || t.id === 'a2hsX' || t.id === 'a2hsOk') closeSheet();
           if (t.id === 'a2hsSkip') snooze();
+          if (t.id === 'a2hsCopy') copyLink(t);
         });
       }
       sheet.innerHTML = sheetHtml();
