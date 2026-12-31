@@ -13,6 +13,7 @@
 - **Sơ đồ đường kinh (tiếng Việt)**: mỗi kinh mạch có sơ đồ đường kinh ghi tên huyệt bằng tiếng Việt ngay trên hình (bấm để phóng to), kèm cổ đồ khắc cổ (chữ Hán) để tham khảo, lộ trình kinh mạch và danh sách huyệt.
 - **Ảnh nguồn định vị**: mỗi hồ sơ huyệt hiển thị **ảnh Atlas NRICM 2020** (chuẩn Bộ Y tế) và ảnh Lãn Ông Bí Pháp, kèm **sơ đồ đường kinh** của kinh chứa huyệt (ảnh nguồn, chạm để phóng to). Không dùng sơ đồ vector tự dựng.
 - **Bản đồ theo bộ phận = tranh huyệt vị tiếng Việt**: 9 tranh **“Tranh huyệt vị châm cứu theo Bộ Y tế”** (Bệnh viện Nguyễn Tri Phương) — tên huyệt in bằng tiếng Việt, chạm tên để xem vị trí, chủ trị và mở hồ sơ. Ảnh **Atlas NRICM 2020** (chữ Hán) vẫn giữ trong mục thu gọn để đối chiếu ảnh gốc.
+- **Video chữa bệnh**: thư viện **666 bài giảng** của **thầy Lý Phước Lộc** (335) và **thầy Đỗ Đức Ngọc** (331), gắn **35 chủ đề bệnh**, có tìm kiếm gợi ý (chủ đề / video / thầy), lọc theo thầy và chủ đề, xem ngay trong app.
 - **14 kinh mạch** + kỳ huyệt: danh sách huyệt theo thứ tự, lộ trình kinh mạch.
 - Giao diện tiếng Việt, sáng/tối, hiển thị tốt trên điện thoại; ảnh định vị có thể phóng to.
 
@@ -30,6 +31,7 @@
 | `data/media.js` | Danh mục ảnh sơ đồ đường kinh tiếng Việt và cổ đồ đường kinh |
 | `data/regions.js` | 9 vùng cơ thể (đầu–mặt, gáy, thân trước, thân sau, tay, chân) và danh sách huyệt từng vùng |
 | `data/moh.js` | 9 tranh huyệt vị theo Bộ Y tế + 86 vùng chạm theo tên huyệt tiếng Việt |
+| `data/teachers.js` | 666 video của 2 thầy + 35 chủ đề (tên, số lượt xem, kênh, thời lượng, thẻ chủ đề) |
 | `data/plates.js` | 97 tấm ảnh Atlas NRICM 2020 + 398 vùng chạm theo mã huyệt in trên ảnh |
 | `ime.js` | Bộ gõ tiếng Việt trong trang cho mọi ô tìm kiếm (Telex như Unikey + VNI, nút Telex/VNI/Tắt) |
 | `data/img/` | Ảnh định vị Atlas NRICM 2020, tranh Bộ Y tế (`data/img/moh/`), sơ đồ Lãn Ông Bí Pháp, cổ đồ 14 kinh (`data/img/kinh/`) và sơ đồ đường kinh tiếng Việt (`data/img/kinhvn/`) |
@@ -134,6 +136,18 @@ Tab **Bộ phận** (hoặc `#/bo-phan`) gom 374 huyệt vào **9 vùng cơ th�
 - **Bản đồ vùng = ảnh Atlas nguồn**: trang `#/bo-phan/<mã>` hiển thị tấm ảnh **Atlas NRICM 2020** của vùng, có dải ảnh thu nhỏ để đổi tấm khác,
   vùng chạm trong suốt đặt đúng **mã huyệt in trên ảnh** (chạm → panel tên/Hán/pinyin/vị trí/chủ trị + mở hồ sơ huyệt), nút **Phóng to** để xem ảnh lớn.
 - Danh sách huyệt trong vùng dùng **ảnh Atlas của chính huyệt đó** làm ảnh thu nhỏ; trang đầu (9 thẻ vùng) dùng tấm ảnh đầu của vùng.
+
+### Cập nhật thư viện video
+
+```bash
+python tools/harvest_teachers.py      # quét YouTube -> data/teachers.js
+```
+
+Script chạy 93 truy vấn (tên 2 thầy + 40 chủ đề bệnh), giữ video có tên/nhãn kênh đúng người dạy,
+gắn chủ đề bằng từ khoá tiếng Việt có dấu + ranh giới từ, sắp theo lượt xem. Kênh nguồn tiêu biểu:
+`Loan Nguyen`, `Manh Tien LE` (Lý Phước Lộc), `Do Duc Ngoc`, `Khí Công Y Đạo`, `Vie Health` (Đỗ Đức Ngọc).
+Muốn thêm chủ đề: sửa `TOPICS` trong `tools/harvest_teachers.py` rồi chạy lại (không cần tải lại ảnh).
+
 
 ### Cập nhật tranh Bộ Y tế + vùng chạm
 

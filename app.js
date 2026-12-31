@@ -558,6 +558,13 @@
         '<span class="bpct"><b>' + esc(r.ten) + '</b><span>' + r.pts.length + ' huyệt</span></span></a>';
     }).join('') + '</div>';
 
+    // ---- banner video thay day benh
+    html += '<a class="vhb" href="#/video">' +
+      '<span class="vhb-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.8 7.9v8.2l6.6-4.1z" fill="currentColor"/></svg></span>' +
+      '<span class="vhb-t"><b>Video chữa bệnh</b><span>Thầy Lý Phước Lộc &amp; thầy Đỗ Đức Ngọc · ' +
+      (window.HUYET_TEACHERS ? window.HUYET_TEACHERS.videos.length : 0) + ' bài giảng</span></span>' +
+      '<span class="vhb-c">Xem</span></a>';
+
     // ---- triệu chứng
     html += secHead('Triệu chứng phổ biến', '#/trieu-chung', 'Tất cả ' + TC.length);
     html += '<div class="tcg">' + TC.slice(0, 6).map(function (t) {
@@ -1389,6 +1396,220 @@
     });
   }
 
+  // ------------------------------------------------------- video thay day benh
+  var TEACH = window.HUYET_TEACHERS || { teachers: [], topics: [], videos: [] };
+  var V_BY = {};
+  TEACH.teachers.forEach(function (t) { V_BY[t.k] = t; });
+  var V_TOPIC = {};
+  TEACH.topics.forEach(function (t) { V_TOPIC[t.k] = t; });
+
+  function vfold(t) {
+    t = (t || '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function fmtViews(n) {
+    if (!n) return '';
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.', ',') + ' Tr';
+    if (n >= 1000) return Math.round(n / 1000) + ' N';
+    return String(n);
+  }
+  function vTeacher(v) { return V_BY[v.by] ? V_BY[v.by].ten.replace(/^Thầy /, '') : ''; }
+
+  var VS = { q: '', by: '', tp: '', n: 24 };
+
+  function viewVideo(arg) {
+    setNav('brand');
+    if (arg) {
+      if (V_BY[arg]) { VS.by = arg; VS.tp = ''; }
+      else if (V_TOPIC[arg]) { VS.tp = arg; VS.by = ''; }
+    }
+    var total = TEACH.videos.length;
+    var html = '<div class="page videopage">' +
+      '<section class="vhero">' +
+      '<div class="vhero-k">Thư viện video chữa bệnh</div>' +
+      '<h1>Bài giảng của <em>thầy Lý Phước Lộc</em> và <em>thầy Đỗ Đức Ngọc</em></h1>' +
+      '<p>' + total + ' video · ' + TEACH.topics.length + ' chủ đề bệnh · lọc và tìm tức thì</p>' +
+      '<div class="vsearch">' +
+      '<svg class="vs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+      '<input id="vq" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm bệnh, triệu chứng hoặc tên bài giảng…" aria-label="Tìm video" value="' + esc(VS.q) + '">' +
+      '<button type="button" class="vs-go" id="vqGo" aria-label="Tìm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '<div class="vsug" id="vSug" hidden></div>' +
+      '</div>' +
+      '<div class="vtchips" id="vBy">' + teacherChips() + '</div>' +
+      '</section>' +
+      '<div class="vtopic" id="vTp">' + topicChips() + '</div>' +
+      '<div class="vbar"><span id="vCount"></span><button type="button" class="vclear" id="vClear" hidden>Xoá lọc</button></div>' +
+      '<div class="vgrid" id="vGrid"></div>' +
+      '<div class="vmore"><button type="button" id="vMore" class="btn2" hidden>Xem thêm</button></div>' +
+      '</div>';
+    app.innerHTML = html;
+
+    var input = document.getElementById('vq');
+    var sug = document.getElementById('vSug');
+    var grid = document.getElementById('vGrid');
+    var countEl = document.getElementById('vCount');
+    var clearBtn = document.getElementById('vClear');
+    var moreBtn = document.getElementById('vMore');
+
+    function teacherChips() {
+      var out = '<button type="button" class="vchip' + (VS.by ? '' : ' on') + '" data-by="">Tất cả <i>' + total + '</i></button>';
+      TEACH.teachers.forEach(function (t) {
+        var n = TEACH.videos.filter(function (v) { return v.by === t.k; }).length;
+        out += '<button type="button" class="vchip' + (VS.by === t.k ? ' on' : '') + '" data-by="' + esc(t.k) + '">' +
+          esc(t.ten.replace(/^Thầy /, 'Thầy ')) + ' <i>' + n + '</i></button>';
+      });
+      return out;
+    }
+    function topicChips() {
+      var out = '<button type="button" class="vchip sm' + (VS.tp ? '' : ' on') + '" data-tp="">Mọi chủ đề</button>';
+      TEACH.topics.forEach(function (t) {
+        out += '<button type="button" class="vchip sm' + (VS.tp === t.k ? ' on' : '') + '" data-tp="' + esc(t.k) + '">' +
+          esc(t.ten) + ' <i>' + t.n + '</i></button>';
+      });
+      return out;
+    }
+    function filtered() {
+      var f = vfold(VS.q);
+      return TEACH.videos.filter(function (v) {
+        if (VS.by && v.by !== VS.by) return false;
+        if (VS.tp && v.tp.indexOf(VS.tp) < 0) return false;
+        if (f && vfold(v.t).indexOf(f) < 0 && vfold(v.ch).indexOf(f) < 0) return false;
+        return true;
+      });
+    }
+    function card(v) {
+      var tags = v.tp.slice(0, 2).map(function (k) {
+        return V_TOPIC[k] ? '<span class="vtag">' + esc(V_TOPIC[k].ten) + '</span>' : '';
+      }).join('');
+      var key = V_TOPIC[v.tp[0]] ? V_TOPIC[v.tp[0]].ten : '';
+      return '<button type="button" class="vcard" data-vid="' + esc(v.id) + '" data-vt="' + esc(v.t) + '" data-vk="' + esc(key) + '">' +
+        '<span class="vthumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+        (v.len ? '<span class="vlen">' + esc(v.len) + '</span>' : '') +
+        '<span class="vplay"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.92)"/><path d="M9.8 7.6v8.8l7-4.4z" fill="#0b3a2e"/></svg></span></span>' +
+        '<span class="vbody"><b>' + esc(v.t) + '</b>' +
+        '<span class="vsub by-' + esc(v.by) + '">' + esc(vTeacher(v)) + (v.views ? ' · ' + fmtViews(v.views) + ' lượt xem' : '') + '</span>' +
+        (tags ? '<span class="vtags">' + tags + '</span>' : '') +
+        '</span></button>';
+    }
+    function paint() {
+      var list = filtered();
+      var shown = list.slice(0, VS.n);
+      grid.innerHTML = shown.length ? shown.map(card).join('') :
+        '<div class="vempty"><b>Không tìm thấy video phù hợp</b><span>Thử từ khoá khác, hoặc bỏ bộ lọc.</span></div>';
+      countEl.textContent = list.length + ' video' + (VS.by || VS.tp || VS.q ? ' phù hợp' : '');
+      clearBtn.hidden = !(VS.by || VS.tp || VS.q);
+      moreBtn.hidden = list.length <= VS.n;
+      Array.prototype.forEach.call(document.querySelectorAll('#vBy .vchip'), function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-by') || '') === VS.by);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('#vTp .vchip'), function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-tp') || '') === VS.tp);
+      });
+    }
+
+    // ---- goi y tim kiem
+    function suggest(q) {
+      var f = vfold(q), out = [];
+      if (!f) return out;
+      TEACH.teachers.forEach(function (t) {
+        if (vfold(t.ten).indexOf(f) >= 0) out.push({ k: 'by:' + t.k, label: t.ten, sub: 'Thầy thuốc', badge: 'THẦY' });
+      });
+      TEACH.topics.forEach(function (t) {
+        if (vfold(t.ten).indexOf(f) >= 0) out.push({ k: 'tp:' + t.k, label: t.ten, sub: t.n + ' video', badge: 'CHỦ ĐỀ' });
+      });
+      var n = 0;
+      TEACH.videos.forEach(function (v) {
+        if (n >= 6) return;
+        if (vfold(v.t).indexOf(f) >= 0) { out.push({ k: 'vid:' + v.id, label: v.t, sub: vTeacher(v) + (v.len ? ' · ' + v.len : ''), badge: 'VIDEO', vid: v }); n++; }
+      });
+      return out.slice(0, 9);
+    }
+    function paintSug(q) {
+      var list = suggest(q);
+      if (!list.length) { sug.hidden = true; sug.innerHTML = ''; return; }
+      sug.innerHTML = list.map(function (r, i) {
+        return '<button type="button" class="vs-row' + (i === 0 ? ' on' : '') + '" data-k="' + esc(r.k) + '">' +
+          '<span class="vs-b">' + esc(r.badge) + '</span><span class="vs-t"><b>' + esc(r.label) + '</b><em>' + esc(r.sub) + '</em></span></button>';
+      }).join('');
+      sug.hidden = false;
+    }
+    function choose(k) {
+      sug.hidden = true;
+      if (k.indexOf('by:') === 0) { VS.by = k.slice(3); VS.tp = ''; VS.q = ''; input.value = ''; }
+      else if (k.indexOf('tp:') === 0) { VS.tp = k.slice(3); VS.by = ''; VS.q = ''; input.value = ''; }
+      else if (k.indexOf('vid:') === 0) {
+        var id = k.slice(4);
+        var v = TEACH.videos.filter(function (x) { return x.id === id; })[0];
+        if (v) openVideo(v.id, v.t);
+        return;
+      }
+      VS.n = 24;
+      paint();
+      grid.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
+    input.addEventListener('input', function () {
+      VS.q = input.value.trim();
+      VS.n = 24;
+      paintSug(VS.q);
+      paint();
+    });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        var first = sug.querySelector('.vs-row');
+        if (first && !sug.hidden) choose(first.getAttribute('data-k'));
+        else { sug.hidden = true; }
+      } else if (ev.key === 'Escape') { sug.hidden = true; }
+    });
+    sug.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.vs-row') : null;
+      if (b) { ev.preventDefault(); choose(b.getAttribute('data-k')); }
+    });
+    document.getElementById('vqGo').addEventListener('click', function () {
+      var first = sug.querySelector('.vs-row');
+      if (first && !sug.hidden) choose(first.getAttribute('data-k'));
+      else { sug.hidden = true; paint(); }
+    });
+    document.getElementById('vBy').addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.vchip') : null;
+      if (!b) return;
+      VS.by = b.getAttribute('data-by') || '';
+      VS.n = 24;
+      paint();
+    });
+    document.getElementById('vTp').addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.vchip') : null;
+      if (!b) return;
+      var k = b.getAttribute('data-tp') || '';
+      VS.tp = VS.tp === k ? '' : k;
+      VS.n = 24;
+      paint();
+    });
+    clearBtn.addEventListener('click', function () {
+      VS = { q: '', by: '', tp: '', n: 24 };
+      input.value = '';
+      sug.hidden = true;
+      paint();
+    });
+    moreBtn.addEventListener('click', function () { VS.n += 24; paint(); });
+    grid.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.vcard') : null;
+      if (b) openVideo(b.getAttribute('data-vid'), b.getAttribute('data-vt'));
+    });
+    document.addEventListener('click', function (ev) {
+      if (sug.hidden) return;
+      if (ev.target === input || sug.contains(ev.target)) return;
+      sug.hidden = true;
+    });
+    window.addEventListener('scroll', function () {
+      if (!document.body.contains(sug)) return;
+      if (!sug.hidden) sug.hidden = true;
+    }, { passive: true });
+    paint();
+  }
+
   // ------------------------------------------------------------------ router
   var barBinding = null;
   function route() {
@@ -1411,6 +1632,7 @@
     else if (sec === 'nhom') viewNhom(id);
     else if (sec === 'bo-phan' && !id) viewBoPhanList();
     else if (sec === 'bo-phan') viewBoPhan(id);
+    else if (sec === 'video') viewVideo(id);
     else if (sec === 'tim') viewSearch(id);
     else notFound('Đường dẫn không hợp lệ.');
 
