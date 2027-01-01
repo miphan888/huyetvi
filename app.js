@@ -68,6 +68,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + d + '</svg>';
   }
   var IC = {
+    reload: svg('<path d="M20.2 11.6a8.3 8.3 0 1 0-2.5 6.6"/><path d="M20.4 4.8v4.7h-4.7"/>'),
     chev: '<svg class="gch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>',
     pchev: '<svg class="pch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5 7.5 12 15 19.5"/></svg>',
@@ -660,6 +661,38 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   try { savedTheme = localStorage.getItem('huyetvi_theme') || 'light'; } catch (e) {}
   applyTheme(savedTheme);
 
+  var reloading = false;
+  function hardRefresh(btn) {
+    if (reloading) return;
+    reloading = true;
+    var b1 = btn || document.getElementById('refreshBtn') || document.getElementById('refreshBtnD');
+    if (b1) { b1.classList.add('spin'); b1.disabled = true; }
+    var go = function () {
+      if (!reloading) return;
+      reloading = false;
+      try {
+        location.replace(location.pathname + '?r=' + Date.now() + (location.hash || ''));
+      } catch (e) { location.reload(); }
+    };
+    var jobs = [];
+    try {
+      if (window.caches && caches.keys) {
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.update(); }));
+        }));
+      }
+    } catch (e) {}
+    if (jobs.length) { Promise.all(jobs).then(go, go); } else { go(); }
+    setTimeout(go, 1400);
+  }
+
   var navDepth = 0;
   function setNav(mode, title) {
     var html = '';
@@ -669,8 +702,10 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     } else {
       html = '<button class="nav-back" id="navBack" type="button" aria-label="Quay lại">' + IC.back + '</button><div class="nav-title">' + esc(title || '') + '</div>';
     }
+    html += '<button class="nav-btn" id="refreshBtn" type="button" aria-label="Tải lại ứng dụng" title="Tải lại">' + IC.reload + '</button>';
     html += '<button class="nav-btn" id="themeBtn" type="button" aria-label="Đổi giao diện sáng tối">' + (document.documentElement.getAttribute('data-theme') === 'dark' ? '☀' : '☾') + '</button>';
     nav.innerHTML = html;
+    document.getElementById('refreshBtn').addEventListener('click', function () { hardRefresh(this); });
     document.getElementById('themeBtn').addEventListener('click', toggleTheme);
     var bb = document.getElementById('navBack');
     if (bb) bb.addEventListener('click', function () {
@@ -2374,6 +2409,8 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
 
   var qBarEl = document.getElementById('qBar');
   if (qBarEl) barBinding = bindSearch(qBarEl, document.getElementById('sugBar'));
+  var rbd = document.getElementById('refreshBtnD');
+  if (rbd) rbd.addEventListener('click', function () { hardRefresh(this); });
   var tbd = document.getElementById('themeBtnD');
   if (tbd) tbd.addEventListener('click', toggleTheme);
 
