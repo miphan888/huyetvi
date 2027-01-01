@@ -1925,41 +1925,49 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     return '<button type="button" class="neqch" data-neq-ch="' + L.n + '" data-s="' + (c.s || 0) + '">' +
       '<i>' + nTime(c.s) + '</i><span>' + esc(c.t) + '</span></button>';
   }
+  function chapterList(L) {
+    if (!L.chapters.length) {
+      return '<p class="nq-none">Tập này chưa có mục lục trong phần mô tả của kênh.</p>' +
+        '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem bài giảng</button></div>';
+    }
+    return '<div class="nq-tl">' + L.chapters.map(function (c) { return chapterRow(L, c); }).join('') + '</div>' +
+      '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem từ đầu</button>' +
+      '<span class="nq-hint">Chạm một mốc thời gian để mở đúng đoạn</span></div>';
+  }
   function neqCard(L) {
     var open = !!NS.open[L.n];
-    var tags = (L.tags || []).map(tagLabel).filter(Boolean).slice(0, 3)
-      .map(function (t) { return '<span class="vtag">' + esc(t) + '</span>'; }).join('');
-    return '<article class="neqcard' + (open ? ' open' : '') + '">' +
-      '<button type="button" class="nc-top" data-neq-open="' + L.n + '">' +
-      '<span class="nc-thumb"><img src="https://i.ytimg.com/vi/' + esc(L.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">' +
-      (L.len ? '<span class="vlen">' + esc(L.len) + '</span>' : '') + '</span>' +
-      '<span class="nc-body"><span class="nc-ep">TẬP ' + L.n + '/' + (NEQ.meta.total || 78) + '</span>' +
-      '<b>' + esc(L.title) + '</b>' +
-      '<span class="nc-meta">' + (L.chapters.length ? L.chapters.length + ' mục lục' : 'chưa có mục lục') + '</span>' +
-      (tags ? '<span class="vtags">' + tags + '</span>' : '') +
-      '</span><span class="nc-chev">' + IC.chev + '</span></button>' +
-      (open ? '<div class="nc-ch">' + (L.chapters.length ? L.chapters.map(function (c) { return chapterRow(L, c); }).join('') :
-        '<p class="nc-none">Tập này chưa có mục lục trong phần mô tả của kênh.</p>') +
-        '<button type="button" class="nc-play" data-neq-play="' + L.n + '">Xem bài giảng</button></div>' : '') +
+    var ch = L.chapters.length;
+    return '<article class="nq' + (open ? ' is-open' : '') + '">' +
+      '<button type="button" class="nq-top" data-neq-open="' + L.n + '">' +
+      '<span class="nq-cover">' +
+      '<img src="https://i.ytimg.com/vi/' + esc(L.id) + '/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+      '<span class="nq-shade"></span>' +
+      (L.len ? '<span class="nq-len">' + esc(L.len) + '</span>' : '') +
+      '<span class="nq-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 7.4v9.2l7.6-4.6z" fill="currentColor"/></svg></span>' +
+      '</span>' +
+      '<span class="nq-body"><b>' + esc(L.title) + '</b>' +
+      '<span class="nq-meta"><b>TẬP ' + L.n + '</b><i>·</i>' +
+      (ch ? ch + ' mục lục' : 'chưa có mục lục') + '</span></span>' +
+      '<span class="nq-chev">' + IC.chev + '</span>' +
+      '</button>' +
+      (open ? '<div class="nq-ch">' + chapterList(L) + '</div>' : '') +
       '</article>';
   }
   function neqToggle(card, n) {
     var L = N_BY[n];
     if (!L || !card) return;
-    var box = card.querySelector('.nc-ch');
+    var box = card.querySelector('.nq-ch');
     if (box) {
       box.parentNode.removeChild(box);
-      card.classList.remove('open');
+      card.classList.remove('is-open');
       NS.open[n] = false;
       return;
     }
     var d = document.createElement('div');
-    d.className = 'nc-ch';
-    d.innerHTML = (L.chapters.length ? L.chapters.map(function (c) { return chapterRow(L, c); }).join('') :
-      '<p class="nc-none">Tập này chưa có mục lục trong phần mô tả của kênh.</p>') +
-      '<button type="button" class="nc-play" data-neq-play="' + L.n + '">Xem bài giảng</button>';
+    d.className = 'nq-ch';
+    d.innerHTML = chapterList(L);
     card.appendChild(d);
-    card.classList.add('open');
+    card.classList.add('is-open');
     NS.open[n] = true;
   }
   function paintNeq() {
@@ -1981,11 +1989,12 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       res.hidden = false;
       res.innerHTML = hits.length ? hits.slice(0, 20).map(function (h) {
         var L = h.L;
-        return '<div class="nres-i">' +
-          '<button type="button" class="nres-h" data-neq-open="' + L.n + '"><b>TẬP ' + L.n + '</b>' +
-          '<span>' + esc(L.title) + '</span></button>' +
-          '<div class="nres-ch">' + (h.hits.length ? h.hits.map(function (c) { return chapterRow(L, c); }).join('') :
-            '<p class="nc-none">Khớp ở tiêu đề / thẻ của bài giảng.</p>') + '</div></div>';
+        return '<div class="nqres">' +
+          '<button type="button" class="nqres-h" data-neq-open="' + L.n + '">' +
+          '<span class="nqres-ep">TẬP ' + L.n + '</span><span class="nqres-t">' + esc(L.title) + '</span>' +
+          '<span class="nqres-n">' + h.hits.length + '/' + L.chapters.length + '</span></button>' +
+          '<div class="nq-tl">' + (h.hits.length ? h.hits.map(function (c) { return chapterRow(L, c); }).join('') :
+            '<p class="nq-none">Khớp ở tiêu đề bài giảng.</p>') + '</div></div>';
       }).join('') : '<div class="vempty"><b>Không thấy mục lục nào khớp “' + esc(q) + '”</b>' +
         '<span>Thử từ khoá khác: hàn nhiệt, mạch tượng, ngược, tý chứng, ngũ tạng…</span></div>';
       if (cnt) cnt.textContent = hits.length + ' bài giảng khớp';
@@ -2016,7 +2025,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<div class="vbar nbar"><span id="nCount"></span>' +
       '<a class="nback" href="#/video">Thư viện chung</a></div>' +
       '<div class="nres" id="nRes" hidden></div>' +
-      '<div class="neqgrid" id="nList"></div></div>';
+      '<div class="nqgrid" id="nList"></div></div>';
     paintNeq();
     var q = document.getElementById('nq');
     if (q) {
@@ -2069,7 +2078,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     if (op) {
       var n = +op.getAttribute('data-neq-open');
       if (op.classList.contains('nres-h')) { nPlay(N_BY[n], 0); return; }
-      neqToggle(op.closest('.neqcard'), n);
+      neqToggle(op.closest('.nq'), n);
       return;
     }
     var pl = t.closest('[data-neq-play]');
