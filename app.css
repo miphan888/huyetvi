@@ -1294,3 +1294,95 @@ body.a2hs-open{overflow:hidden}
 .hcs.n2{color:#4a5568;background:#e9edf2}
 .hcw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hcb-n{margin:10px 2px 0;font-size:10.5px;line-height:1.45;color:var(--ink4)}
+
+/* ================= thư viện riêng: Nghê Hải Hạ (Nội kinh) ================= */
+.neqband{display:flex;align-items:center;gap:13px;margin:0 0 14px;padding:13px 15px;border-radius:16px;
+  background:linear-gradient(120deg,rgba(20,98,74,.10),rgba(198,161,91,.16));border:1px solid rgba(20,98,74,.26);
+  text-decoration:none;color:var(--ink);transition:border-color .18s,transform .18s,box-shadow .18s}
+.neqband:hover{border-color:var(--brand);transform:translateY(-1px);box-shadow:0 18px 34px -26px rgba(20,60,45,.65)}
+.nb-ic{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(140deg,#177457,#0e4b39);box-shadow:0 10px 20px -12px rgba(20,98,74,.85)}
+.nb-ic svg{width:23px;height:23px}
+.nb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nb-t i{font-style:normal;font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--brand);font-weight:800}
+.nb-t b{font-size:15px;letter-spacing:-.01em;line-height:1.3}
+.nb-t span{font-size:11.5px;color:var(--ink3);line-height:1.4}
+.nb-go{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:750;color:var(--brand);white-space:nowrap}
+.nb-go svg{width:15px;height:15px}
+@media(max-width:560px){.neqband{padding:12px}.nb-t b{font-size:14px}.nb-t span{font-size:10.5px}.nb-go{font-size:11px}}
+
+.neqpage{max-width:1180px}
+.neqhero{position:relative;overflow:hidden;padding:22px 22px 20px;border-radius:20px;color:#eef6f2;
+  background:radial-gradient(120% 130% at 12% 0%,#1d6a52 0%,#134a3a 46%,#0c2f26 100%);
+  box-shadow:0 26px 50px -34px rgba(12,47,38,.85);margin-bottom:16px}
+.neqhero:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 60% at 96% 8%,rgba(198,161,91,.30),transparent 70%)}
+.nh-k{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;font-size:9.5px;letter-spacing:.17em;
+  text-transform:uppercase;font-weight:800;color:#d9c59a}
+.nh-dot{width:6px;height:6px;border-radius:50%;background:#e4574c;box-shadow:0 0 0 3px rgba(228,87,76,.25)}
+.neqhero h1{position:relative;z-index:1;margin:9px 0 4px;font-size:clamp(24px,4.4vw,36px);line-height:1.1;letter-spacing:-.02em;color:#fff}
+.neqhero h1 em{font-style:normal;font-size:.52em;color:rgba(255,255,255,.5);letter-spacing:.06em;margin-left:8px;vertical-align:3px}
+.nh-sub{position:relative;z-index:1;margin:0 0 12px;max-width:62ch;font-size:12.5px;line-height:1.5;color:rgba(238,246,242,.78)}
+.nh-stats{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.nh-stats span{font-size:11px;color:rgba(238,246,242,.72);padding:5px 9px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.nh-stats b{color:#fff;font-weight:800}
+.nsearch{position:relative;z-index:2}
+.nsearch input{background:#fff!important;border:1px solid rgba(20,98,74,.22)!important;color:#16231d!important;box-shadow:0 10px 24px -18px rgba(12,47,38,.6)}
+.nsearch input:focus{outline:none;border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(20,98,74,.14)}
+.nsearch .vs-ic{color:#5b6f67;z-index:3}
+.nsearch input{position:relative;z-index:1}
+.nsearch input::placeholder{color:#7f8f88;opacity:1}
+
+.nbar{margin:2px 0 10px}
+.nback{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--brand);text-decoration:none;
+  padding:5px 10px;border-radius:999px;border:1px solid rgba(20,98,74,.3)}
+.nback:hover{background:rgba(20,98,74,.08)}
+
+.neqgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.neqgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px){.neqgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.neqcard{background:var(--card);border:1px solid var(--line2);border-radius:16px;overflow:hidden;
+  transition:border-color .16s,box-shadow .16s,transform .16s}
+.neqcard:hover{border-color:rgba(20,98,74,.4);box-shadow:0 18px 34px -28px rgba(20,60,45,.6)}
+.neqcard.open{border-color:var(--brand);grid-column:1/-1}
+.nc-top{display:grid;grid-template-columns:96px minmax(0,1fr) 20px;gap:12px;align-items:center;width:100%;
+  padding:11px;background:none;border:0;text-align:left;cursor:pointer}
+.nc-thumb{position:relative;display:block;width:96px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0d1512}
+.nc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.nc-thumb .vlen{position:absolute;right:4px;bottom:4px;padding:1px 4px;border-radius:4px;font-size:9.5px}
+.nc-body{min-width:0;display:flex;flex-direction:column;gap:3px}
+.nc-ep{font-size:9.5px;font-weight:800;letter-spacing:.11em;color:var(--brand);text-transform:uppercase}
+.nc-body b{font-size:13.5px;line-height:1.35;letter-spacing:-.005em;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nc-meta{font-size:10.5px;color:var(--ink4)}
+.nc-chev{color:var(--ink4);transition:transform .2s}
+.nc-chev svg{width:17px;height:17px}
+.neqcard.open .nc-chev{transform:rotate(90deg);color:var(--brand)}
+.nc-ch{padding:2px 11px 12px;display:flex;flex-direction:column;gap:3px}
+.nc-none{margin:4px 0 6px;font-size:11.5px;color:var(--ink4)}
+.neqch{display:grid;grid-template-columns:46px minmax(0,1fr);gap:9px;align-items:baseline;width:100%;
+  padding:7px 9px;border-radius:9px;border:1px solid transparent;background:none;text-align:left;cursor:pointer;
+  color:var(--ink2);font-size:12.5px;line-height:1.4}
+.neqch:hover{background:rgba(20,98,74,.07);border-color:rgba(20,98,74,.4)}
+.neqch i{font-style:normal;font-variant-numeric:tabular-nums;font-size:11px;font-weight:750;color:var(--brand)}
+.nc-play{align-self:flex-start;margin-top:6px;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#177457,#0e4b39);color:#fff;font-size:12px;font-weight:750}
+
+.nres{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.nres-i{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:8px 10px 10px}
+.nres-h{display:flex;align-items:baseline;gap:9px;width:100%;background:none;border:0;padding:6px 4px;text-align:left;cursor:pointer}
+.nres-h b{font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--brand);text-transform:uppercase;flex:none}
+.nres-h span{font-size:12.5px;font-weight:650;color:var(--ink);line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nres-ch{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+
+.neqchips{display:flex;flex-wrap:wrap;gap:7px}
+.neqchip{display:inline-flex;align-items:baseline;gap:7px;padding:7px 11px;border-radius:11px;cursor:pointer;
+  background:linear-gradient(120deg,rgba(20,98,74,.08),rgba(198,161,91,.12));border:1px solid rgba(20,98,74,.28);
+  color:var(--ink2);font-size:12px;text-align:left;max-width:100%}
+.neqchip:hover{border-color:var(--brand);color:var(--ink)}
+.neqchip b{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--brand);
+  border-radius:5px;padding:1px 5px}
+.neqchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.neqnote{margin:9px 2px 0;font-size:10.5px;line-height:1.45;color:var(--ink4)}

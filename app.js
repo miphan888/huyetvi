@@ -577,12 +577,14 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     if (rot && !was) vpHint();
   }
 
-  function openVideo(id, title) {
+  function openVideo(id, title, start) {
     document.getElementById('vtitle').textContent = title || 'Video hướng dẫn';
-    document.getElementById('vlink').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+    document.getElementById('vlink').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) +
+      (start > 0 ? '&t=' + Math.round(start) + 's' : '');
     vLoad.hidden = false;
     vFrame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
-      '?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=1&iv_load_policy=3';
+      '?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=1&iv_load_policy=3' +
+      (start > 0 ? '&start=' + Math.round(start) : '');
     vmodal.hidden = false;
     document.documentElement.classList.add('vopen');
     if (!vPushed) {
@@ -1218,7 +1220,8 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       html += '<div style="height:12px"></div>' + secCard(IC.cross, 'Bệnh & phác đồ liên quan', '<div class="chips">' +
         t.benh.map(function (bid) { var b = benhBy.get(bid); return b ? chip('#/benh/' + bid, b.ten, b.huyet.length + ' huyệt', 'soft blue') : ''; }).join('') + '</div>');
     }
-    html += '<div class="shead"><h2>Huyệt chủ trị</h2><p>' + esc(pts.length) + ' huyệt</p></div>' + plist(pts, '', rankMap(rk)) + '</div>';
+    html += neqBlock('tc', id) +
+      '<div class="shead"><h2>Huyệt chủ trị</h2><p>' + esc(pts.length) + ' huyệt</p></div>' + plist(pts, '', rankMap(rk)) + '</div>';
     app.innerHTML = html;
   }
 
@@ -1295,7 +1298,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       });
       html += '</div><div style="height:12px"></div>';
     });
-    html += '</div>';
+    html += neqBlock('benh', id) + '</div>';
     app.innerHTML = html;
   }
 
@@ -1875,6 +1878,204 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   var V_TOPIC = {};
   TEACH.topics.forEach(function (t) { V_TOPIC[t.k] = t; });
 
+  // ------------------------------------ thư viện riêng: Nghê Hải Hạ (Nội Kinh)
+  var NEQ = window.HUYET_NEQ || { lectures: [], tc: {}, benh: {}, meta: {} };
+  var N_BY = {};
+  NEQ.lectures.forEach(function (L) { N_BY[L.n] = L; });
+  var NS = { q: '', open: {} };
+
+  function nTime(sec) {
+    sec = Math.max(0, +sec || 0);
+    var m = Math.floor(sec / 60), x = sec % 60;
+    return m + ':' + (x < 10 ? '0' : '') + x;
+  }
+  function nPlay(L, sec) {
+    if (!L) return;
+    openVideo(L.id, 'TẬP ' + L.n + '/' + (NEQ.meta.total || 78) + ' · ' + L.title, sec || 0);
+  }
+  function nSearch(q) {
+    var toks = vfold(q).split(' ').filter(Boolean);
+    if (!toks.length) return [];
+    var out = [];
+    NEQ.lectures.forEach(function (L) {
+      var hits = [], tagHit = false;
+      var tb = vfold(L.title);
+      var titleHit = toks.every(function (t) { return tb.indexOf(t) >= 0; });
+      (L.chapters || []).forEach(function (c) {
+        var cb = vfold(c.t);
+        if (toks.every(function (t) { return cb.indexOf(t) >= 0; })) hits.push(c);
+      });
+      if (!hits.length && !titleHit) {
+        var gb = vfold((L.tags || []).join(' '));
+        tagHit = toks.every(function (t) { return gb.indexOf(t) >= 0; });
+      }
+      if (hits.length || titleHit || tagHit) {
+        out.push({ L: L, hits: hits.slice(0, 5), n: hits.length * 2 + (titleHit ? 4 : 0) + (tagHit ? 1 : 0) });
+      }
+    });
+    out.sort(function (a, b) { return b.n - a.n || a.L.n - b.L.n; });
+    return out;
+  }
+  var TAG_JUNK = /^(thaynghehaiha|nihaixia|tinhcongyhct|baigianghoangdenoikinh|yohoccotruyen|yhoccotruyen|y học cổ truyền|dongy|trungy)$/i;
+  function tagLabel(t) {
+    if (!t || TAG_JUNK.test(t)) return '';
+    return t.replace(/([a-zà-ỹ])([A-ZÀ-Ỹ])/g, '$1 $2');
+  }
+  function chapterRow(L, c) {
+    return '<button type="button" class="neqch" data-neq-ch="' + L.n + '" data-s="' + (c.s || 0) + '">' +
+      '<i>' + nTime(c.s) + '</i><span>' + esc(c.t) + '</span></button>';
+  }
+  function neqCard(L) {
+    var open = !!NS.open[L.n];
+    var tags = (L.tags || []).map(tagLabel).filter(Boolean).slice(0, 3)
+      .map(function (t) { return '<span class="vtag">' + esc(t) + '</span>'; }).join('');
+    return '<article class="neqcard' + (open ? ' open' : '') + '">' +
+      '<button type="button" class="nc-top" data-neq-open="' + L.n + '">' +
+      '<span class="nc-thumb"><img src="https://i.ytimg.com/vi/' + esc(L.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+      (L.len ? '<span class="vlen">' + esc(L.len) + '</span>' : '') + '</span>' +
+      '<span class="nc-body"><span class="nc-ep">TẬP ' + L.n + '/' + (NEQ.meta.total || 78) + '</span>' +
+      '<b>' + esc(L.title) + '</b>' +
+      '<span class="nc-meta">' + (L.chapters.length ? L.chapters.length + ' mục lục' : 'chưa có mục lục') + '</span>' +
+      (tags ? '<span class="vtags">' + tags + '</span>' : '') +
+      '</span><span class="nc-chev">' + IC.chev + '</span></button>' +
+      (open ? '<div class="nc-ch">' + (L.chapters.length ? L.chapters.map(function (c) { return chapterRow(L, c); }).join('') :
+        '<p class="nc-none">Tập này chưa có mục lục trong phần mô tả của kênh.</p>') +
+        '<button type="button" class="nc-play" data-neq-play="' + L.n + '">Xem bài giảng</button></div>' : '') +
+      '</article>';
+  }
+  function neqToggle(card, n) {
+    var L = N_BY[n];
+    if (!L || !card) return;
+    var box = card.querySelector('.nc-ch');
+    if (box) {
+      box.parentNode.removeChild(box);
+      card.classList.remove('open');
+      NS.open[n] = false;
+      return;
+    }
+    var d = document.createElement('div');
+    d.className = 'nc-ch';
+    d.innerHTML = (L.chapters.length ? L.chapters.map(function (c) { return chapterRow(L, c); }).join('') :
+      '<p class="nc-none">Tập này chưa có mục lục trong phần mô tả của kênh.</p>') +
+      '<button type="button" class="nc-play" data-neq-play="' + L.n + '">Xem bài giảng</button>';
+    card.appendChild(d);
+    card.classList.add('open');
+    NS.open[n] = true;
+  }
+  function paintNeq() {
+    var list = document.getElementById('nList');
+    var res = document.getElementById('nRes');
+    var cnt = document.getElementById('nCount');
+    if (!list) return;
+    var q = NS.q.trim();
+    if (!q) {
+      if (res) { res.hidden = true; res.innerHTML = ''; }
+      list.hidden = false;
+      list.innerHTML = NEQ.lectures.map(neqCard).join('');
+      if (cnt) cnt.textContent = NEQ.lectures.length + ' tập đã đăng';
+      return;
+    }
+    var hits = nSearch(q);
+    list.hidden = true;
+    if (res) {
+      res.hidden = false;
+      res.innerHTML = hits.length ? hits.slice(0, 20).map(function (h) {
+        var L = h.L;
+        return '<div class="nres-i">' +
+          '<button type="button" class="nres-h" data-neq-open="' + L.n + '"><b>TẬP ' + L.n + '</b>' +
+          '<span>' + esc(L.title) + '</span></button>' +
+          '<div class="nres-ch">' + (h.hits.length ? h.hits.map(function (c) { return chapterRow(L, c); }).join('') :
+            '<p class="nc-none">Khớp ở tiêu đề / thẻ của bài giảng.</p>') + '</div></div>';
+      }).join('') : '<div class="vempty"><b>Không thấy mục lục nào khớp “' + esc(q) + '”</b>' +
+        '<span>Thử từ khoá khác: hàn nhiệt, mạch tượng, ngược, tý chứng, ngũ tạng…</span></div>';
+      if (cnt) cnt.textContent = hits.length + ' bài giảng khớp';
+    }
+  }
+  function neqHero() {
+    var m = NEQ.meta || {};
+    var ch = NEQ.lectures.reduce(function (a, L) { return a + L.chapters.length; }, 0);
+    var mins = Math.round(NEQ.lectures.reduce(function (a, L) { return a + (L.dur || 0); }, 0) / 60);
+    return '<section class="neqhero">' +
+      '<div class="nh-k"><span class="nh-dot"></span>Thư viện riêng · Hoàng Đế Nội Kinh</div>' +
+      '<h1>Nghê Hải Hạ <em>倪海厦</em></h1>' +
+      '<p class="nh-sub">Bộ bài giảng Nội Kinh của thầy, bản Vietsub của kênh ' + esc(m.channel || 'Tịnh Công YHCT') +
+      ' — tách riêng khỏi thư viện chung, tìm được theo mục lục bài giảng.</p>' +
+      '<div class="nh-stats"><span><b>' + NEQ.lectures.length + '</b>/' + (m.total || 78) + ' tập</span>' +
+      '<span><b>' + ch + '</b> mục lục</span><span><b>' + mins + '</b> phút</span></div>' +
+      '<div class="vsearch nsearch">' +
+      '<svg class="vs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+      '<input id="nq" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm trong mục lục: đau đầu, hàn nhiệt, mạch tượng, ngũ tạng…" aria-label="Tìm trong bài giảng" value="' + esc(NS.q) + '">' +
+      '<button type="button" class="vs-go" id="nqGo" aria-label="Tìm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '</div></section>';
+  }
+  function viewNeq(arg) {
+    setNav('brand');
+    var openN = +arg;
+    if (openN && N_BY[openN]) NS.open[openN] = true;
+    app.innerHTML = '<div class="page videopage neqpage">' + neqHero() +
+      '<div class="vbar nbar"><span id="nCount"></span>' +
+      '<a class="nback" href="#/video">Thư viện chung</a></div>' +
+      '<div class="nres" id="nRes" hidden></div>' +
+      '<div class="neqgrid" id="nList"></div></div>';
+    paintNeq();
+    var q = document.getElementById('nq');
+    if (q) {
+      var tmr = 0;
+      q.addEventListener('input', function () {
+        clearTimeout(tmr);
+        tmr = setTimeout(function () { NS.q = q.value; paintNeq(); }, 140);
+      });
+      q.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') { q.value = ''; NS.q = ''; paintNeq(); q.blur(); }
+      });
+      if (NS.q) q.focus();
+    }
+  }
+  function neqBand() {
+    if (!NEQ.lectures.length) return '';
+    var ch = NEQ.lectures.reduce(function (a, L) { return a + L.chapters.length; }, 0);
+    return '<a class="neqband" href="#/video/neq">' +
+      '<span class="nb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 5.4c2.6-1 5.4-1 8 .6 2.6-1.6 5.4-1.6 8-.6v12.6c-2.6-1-5.4-1-8 .6-2.6-1.6-5.4-1.6-8-.6z"/><path d="M12 6v13"/></svg></span>' +
+      '<span class="nb-t"><i>Thư viện riêng · Nội kinh</i><b>Nghê Hải Hạ — Hoàng Đế Nội Kinh</b>' +
+      '<span>' + NEQ.lectures.length + '/' + (NEQ.meta.total || 78) + ' tập · ' + ch + ' mục lục có mốc thời gian · Vietsub</span></span>' +
+      '<span class="nb-go">Mở thư viện' + IC.chev + '</span></a>';
+  }
+  function neqBlock(grp, id) {
+    var arr = (NEQ[grp] || {})[id];
+    if (!arr || !arr.length) return '';
+    var chips = arr.map(function (h) {
+      var L = N_BY[h.n];
+      if (!L) return '';
+      return '<button type="button" class="neqchip" data-neq-ch="' + h.n + '" data-s="' + (h.s || 0) + '">' +
+        '<b>T' + h.n + '</b><span>' + esc(h.l) + (h.s ? ' · ' + nTime(h.s) : '') + '</span></button>';
+    }).join('');
+    return '<div style="height:12px"></div>' +
+      '<section class="card"><div class="card-h"><span class="card-ic">' + IC.video + '</span>' +
+      '<h2>Bài giảng Nghê Hải Hạ</h2></div><div class="neqchips">' + chips + '</div>' +
+      '<p class="neqnote">Mục lục bài giảng Hoàng Đế Nội Kinh (bản Vietsub) nhắc tới chứng bệnh này — chạm để mở đúng đoạn.</p></section>';
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target : null;
+    if (!t) return;
+    var chip = t.closest('.neqchip,.neqch');
+    if (chip) {
+      ev.preventDefault();
+      var Lc = N_BY[+chip.getAttribute('data-neq-ch')];
+      if (Lc) nPlay(Lc, +chip.getAttribute('data-s'));
+      return;
+    }
+    var op = t.closest('[data-neq-open]');
+    if (op) {
+      var n = +op.getAttribute('data-neq-open');
+      if (op.classList.contains('nres-h')) { nPlay(N_BY[n], 0); return; }
+      neqToggle(op.closest('.neqcard'), n);
+      return;
+    }
+    var pl = t.closest('[data-neq-play]');
+    if (pl) { nPlay(N_BY[+pl.getAttribute('data-neq-play')], 0); }
+  });
+
   function vfold(t) {
     t = (t || '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
     t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -1909,7 +2110,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<div class="vsug" id="vSug" hidden></div>' +
       '</div>' +
       '<div class="vtchips" id="vBy">' + teacherChips() + '</div>' +
-      '</section>' +
+      '</section>' + neqBand() +
       '<div class="vtopic" id="vTp">' + topicChips() + '</div>' +
       '<div class="vbar"><span id="vCount"></span><button type="button" class="vclear" id="vClear" hidden>Xoá lọc</button></div>' +
       '<div class="vgrid" id="vGrid"></div>' +
@@ -2113,6 +2314,8 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     else if (sec === 'nhom') viewNhom(id);
     else if (sec === 'bo-phan' && !id) viewBoPhanList();
     else if (sec === 'bo-phan') viewBoPhan(id);
+    else if (sec === 'video' && id === 'neq') viewNeq('');
+    else if (sec === 'video' && id.indexOf('neq/') === 0) viewNeq(id.slice(4));
     else if (sec === 'video') viewVideo(id);
     else if (sec === 'tim') viewSearch(id);
     else notFound('Đường dẫn không hợp lệ.');
