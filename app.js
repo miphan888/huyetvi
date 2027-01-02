@@ -301,6 +301,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
           var tk = tokens[j], ok = false;
           var maxD = tk.length >= 7 ? 2 : 1;
           for (k = 0; k < toks.length; k++) {
+            if (/^\d+$/.test(tk) && /^\d+$/.test(toks[k]) && tk !== toks[k]) continue;
             if (editDist(tk, toks[k], maxD) <= maxD) { ok = true; break; }
           }
           if (!ok) { allOk = false; break; }
@@ -315,12 +316,14 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       for (var x2 = 0; x2 < INDEX.length && added2 < 3; x2++) {
         var e2 = INDEX[x2];
         if (seen2.has(e2) || !e2.alias) continue;
-        var ok2 = false;
+        var ok2 = null, dq = (qc.match(/\d+/g) || []).join('');
         for (var a2 = 0; a2 < e2.alias.length && !ok2; a2++) {
-          var ca = compact(e2.alias[a2]);
-          if (ca.length >= 6 && editDist(qc, ca, 2) <= 2) ok2 = true;
+          var raw2 = String(e2.alias[a2]), ca = compact(raw2);
+          var da = (ca.match(/\d+/g) || []).join('');
+          if (dq && da && dq !== da) continue;          // khac so huyet thi khong phai go sai
+          if (ca.length >= 6 && editDist(qc, ca, 2) <= 2) ok2 = raw2;
         }
-        if (ok2) { out.push({ e: e2, score: 21, al: e2.alias[0] }); seen2.add(e2); added2++; }
+        if (ok2) { out.push({ e: e2, score: 21, al: ok2 }); seen2.add(e2); added2++; }
       }
     }
     out.sort(function (a, b) { return b.score - a.score || a.e.name.localeCompare(b.e.name, 'vi'); });
