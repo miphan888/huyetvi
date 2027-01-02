@@ -1955,6 +1955,28 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
 
   // ------------------------------------ thư viện riêng: Nghê Hải Hạ (Nội Kinh)
   var NEQ = window.HUYET_NEQ || { lectures: [], tc: {}, benh: {}, meta: {} };
+  // ---- gop ban day du 78 tap (Co Y Ky): cung ban cat, thuyet minh tieng Viet
+  (function mergePlus() {
+    var P = (window.HUYET_NEQ_PLUS || {}).coyky;
+    if (!P || !P.items || !P.items.length) return;
+    NEQ.meta = NEQ.meta || {};
+    NEQ.meta.full = P.items.length;
+    NEQ.meta.fullChannel = P.channel || 'Cổ Y Ký';
+    NEQ.meta.fullPlaylist = P.playlist || '';
+    var by = {};
+    NEQ.lectures.forEach(function (L) { by[L.n] = L; });
+    P.items.forEach(function (c) {
+      var L = by[c.n];
+      if (L) { L.alt = c.id; L.altLen = c.len; return; }
+      var nn = c.n < 10 ? '0' + c.n : '' + c.n;
+      NEQ.lectures.push({
+        n: c.n, id: c.id, title: 'Hoàng Đế Nội Kinh – Bài ' + nn,
+        chapters: [], dur: c.dur || 0, len: c.len || '', tags: [],
+        src: 'coyky', channel: NEQ.meta.fullChannel
+      });
+    });
+    NEQ.lectures.sort(function (a, b) { return a.n - b.n; });
+  })();
   var N_BY = {};
   NEQ.lectures.forEach(function (L) { N_BY[L.n] = L; });
   var NS = { q: '', open: {}, topic: '' };
@@ -2095,9 +2117,12 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   function chapterList(L) {
     if (!L.chapters.length) {
       var q = encodeURIComponent('Nghê Hải Hạ ' + L.title);
-      return '<p class="nq-none">Kênh chưa đăng mục lục cho tập này (phần mô tả chỉ có lời giới thiệu chung).</p>' +
+      var msg = L.src === 'coyky'
+        ? 'Tập này lấy từ bản đầy đủ 78 tập của kênh ' + esc(NEQ.meta.fullChannel || 'Cổ Y Ký') + ' (cùng bản cắt, thuyết minh tiếng Việt) — kênh không đăng mục lục.'
+        : 'Kênh chưa đăng mục lục cho tập này (phần mô tả chỉ có lời giới thiệu chung).';
+      return '<p class="nq-none">' + msg + '</p>' +
         '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem bài giảng</button>' +
-        '<a class="nq-alt" href="https://www.youtube.com/results?search_query=' + q + '" target="_blank" rel="noopener">Tìm bản có mục lục</a></div>';
+        (L.src === 'coyky' ? '' : '<a class="nq-alt" href="https://www.youtube.com/results?search_query=' + q + '" target="_blank" rel="noopener">Tìm bản có mục lục</a>') + '</div>';
     }
     return '<div class="nq-tl">' + L.chapters.map(function (c) { return chapterRow(L, c); }).join('') + '</div>' +
       '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem từ đầu</button>' +
@@ -2116,7 +2141,9 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '</span>' +
       '<span class="nq-body"><b>' + esc(L.title) + '</b>' +
       '<span class="nq-meta"><b>TẬP ' + L.n + '</b><i>·</i>' +
-      (ch ? ch + ' mục lục' : 'chưa có mục lục') + '</span></span>' +
+      (ch ? ch + ' mục lục' : 'chưa có mục lục') +
+      (L.src === 'coyky' ? '<i>·</i>' + esc(NEQ.meta.fullChannel || 'Cổ Y Ký') : '') +
+      '</span></span>' +
       '<span class="nq-chev">' + IC.chev + '</span>' +
       '</button>' +
       (open ? '<div class="nq-ch">' + chapterList(L) + '</div>' : '') +
@@ -2184,6 +2211,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   function neqHero() {
     var m = NEQ.meta || {};
     var ch = NEQ.lectures.reduce(function (a, L) { return a + L.chapters.length; }, 0);
+    var withCh = NEQ.lectures.filter(function (L) { return L.chapters.length > 0; }).length;
     var mins = Math.round(NEQ.lectures.reduce(function (a, L) { return a + (L.dur || 0); }, 0) / 60);
     return '<section class="neqhero">' +
       '<div class="nh-k"><span class="nh-dot"></span>Thư viện riêng · Hoàng Đế Nội Kinh</div>' +
@@ -2191,7 +2219,9 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<p class="nh-sub">Bộ bài giảng Nội Kinh của thầy, bản Vietsub của kênh ' + esc(m.channel || 'Tịnh Công YHCT') +
       ' — tách riêng khỏi thư viện chung, tìm được theo mục lục bài giảng.</p>' +
       '<div class="nh-stats"><span><b>' + NEQ.lectures.length + '</b>/' + (m.total || 78) + ' tập</span>' +
-      '<span><b>' + ch + '</b> mục lục</span><span><b>' + mins + '</b> phút</span></div>' +
+      '<span><b>' + withCh + '</b> tập có mục lục · ' + ch + ' mốc giờ</span>' +
+      '<span><b>' + mins + '</b> phút</span></div>' +
+      (NEQ.meta.fullPlaylist ? '<a class="nh-more" href="' + esc(NEQ.meta.fullPlaylist) + '" target="_blank" rel="noopener">Playlist đầy đủ 78 tập · ' + esc(NEQ.meta.fullChannel || 'Cổ Y Ký') + '…</a>' : '') +
       '<div class="vsearch nsearch">' +
       '<svg class="vs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
       '<input id="nq" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm trong mục lục: đau đầu, hàn nhiệt, mạch tượng, ngũ tạng…" aria-label="Tìm trong bài giảng" value="' + esc(NS.q) + '">' +
