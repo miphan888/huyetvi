@@ -72,7 +72,7 @@ EXTRA = {
     'benh-tri': ['tri sang', 'trung khong'],
 }
 
-TS = re.compile(r'^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*[–\-—:|]\s*(.+?)\s*$')
+TS = re.compile(r'^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(?:[–\-—:|)\]]\s*)?(.+?)\s*$')
 DROP = re.compile(r'(bản quyền|khiếu nại|đăng ký kênh|like|chia sẻ video|tịnh công yhct xin|'
                   r'kính mời|hashtag|học hỏi từ cổ nhân|liên hệ|fanpage|zalo)', re.I)
 
@@ -105,7 +105,7 @@ def parse_desc(desc):
             h, mi, se, label = m.group(1), m.group(2), m.group(3), m.group(4)
             sec = int(h) * 3600 + int(mi) * 60 + int(se or 0) if se else int(h) * 60 + int(mi)
             label = re.sub(r'\s+', ' ', label).strip(' -–—')
-            if label and len(label) > 2:
+            if label and 2 < len(label) <= 150:
                 chapters.append({'s': sec, 't': label[:120]})
             continue
         for h in re.findall(r'#([\w\u00C0-\u1EF9]+)', s):

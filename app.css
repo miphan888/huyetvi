@@ -1441,3 +1441,83 @@ body.a2hs-open{overflow:hidden}
   border-radius:5px;padding:1px 5px}
 .neqchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .neqnote{margin:9px 2px 0;font-size:10.5px;line-height:1.45;color:var(--ink4)}
+
+/* ============ trang huyệt: mục lục + nhịp đọc premium ============ */
+.pt-main{counter-reset:ptsec}
+.pt-main .card{counter-increment:ptsec;scroll-margin-top:78px}
+.pt-main .card-h h2{position:relative}
+.pt-main .card-h h2::before{content:counter(ptsec,decimal-leading-zero);position:relative;top:-1px;
+  margin-right:9px;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--brand);
+  opacity:.55;font-variant-numeric:tabular-nums}
+.pt-main .card.warn{counter-increment:none}
+.pt-main .card.warn .card-h h2::before{content:none}
+
+.pt-toc{order:-1}
+.pt-toc ol{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:1px}
+.pt-toc a{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:baseline;
+  padding:6px 8px;border-radius:8px;font-size:12px;line-height:1.35;color:var(--ink2);text-decoration:none;
+  transition:background .14s,color .14s}
+.pt-toc li{counter-increment:toch}
+.pt-toc a::before{content:counter(toch,decimal-leading-zero);font-size:9.5px;font-weight:750;
+  color:var(--ink4);font-variant-numeric:tabular-nums}
+.pt-toc a:hover{background:rgba(20,98,74,.07);color:var(--ink)}
+.pt-toc a.on{background:rgba(20,98,74,.10);color:var(--brand);font-weight:650}
+.pt-toc a.on::before{color:var(--brand)}
+.pt-toc ol{counter-reset:toch}
+
+@media(min-width:1000px){
+  .pt-main{gap:14px}
+  .pt-main .card{padding:18px 20px 17px}
+  .pt-main .card-h{margin-bottom:11px}
+  .pt-main .card-h h2{font-size:18px}
+  .pt-main p,.pt-main li{font-size:14.5px;line-height:1.62;max-width:92ch}
+  .pt-main .subh{margin-top:16px}
+  .pt-main .quote{margin-top:12px}
+}
+@media(max-width:999px){
+  .pt-toc{display:none}
+  .pt-main .card-h h2::before{font-size:9px}
+}
+
+/* ===== trang chứng bệnh: huyệt chính | bài giảng ===== */
+.duo{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:980px){.duo{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
+.duo-a{min-width:0}
+.duo-b{min-width:0;background:linear-gradient(180deg,rgba(20,98,74,.045),rgba(255,255,255,0) 55%)}
+.duo-sub{margin:12px 0 7px;font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--brand)}
+.duo-sub:first-child{margin-top:2px}
+.duo-vids{display:flex;flex-direction:column;gap:6px}
+.duo-vid{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;width:100%;
+  padding:6px;border-radius:11px;border:1px solid transparent;background:none;text-align:left;cursor:pointer;
+  transition:background .14s,border-color .14s}
+.duo-vid:hover{background:rgba(20,98,74,.055);border-color:rgba(20,98,74,.25)}
+.dv-th{display:block;width:64px;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:#0d1512}
+.dv-th img{width:100%;height:100%;object-fit:cover;display:block}
+.dv-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.dv-t b{font-size:12px;line-height:1.35;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dv-t i{font-style:normal;font-size:10px;color:var(--ink4)}
+
+/* ===== thu vien Noi kinh: chip nhom benh + dau ket qua chu de ===== */
+.ntopics{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
+.ntopics>span{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.ntopicp{appearance:none;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);
+  color:#fff;font-size:11.5px;font-weight:650;padding:6px 12px;border-radius:999px;
+  transition:background .15s,border-color .15s,transform .15s}
+.ntopicp:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.55);transform:translateY(-1px)}
+.ntopich{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0 0 12px;padding:11px 14px;
+  border-radius:12px;background:rgba(20,98,74,.07);border:1px solid rgba(20,98,74,.18)}
+.ntopich b{font-size:13.5px;color:var(--brand)}
+.ntopich span{font-size:11.5px;color:var(--ink3)}
+.ntopicx{margin-left:auto;appearance:none;cursor:pointer;border:1px solid rgba(20,98,74,.3);background:#fff;
+  color:var(--brand);font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px}
+.ntopicx:hover{background:rgba(20,98,74,.08)}
+.ntsec{margin:16px 0 4px}
+.ntsec h3{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);margin:0 0 10px}
+.ntnone{margin:0;padding:13px 15px;border-radius:12px;background:rgba(20,98,74,.05);
+  border:1px dashed rgba(20,98,74,.28);font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.ntg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:980px){.ntg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.nq-alt{display:inline-flex;align-items:center;gap:5px;margin-left:10px;font-size:11.5px;font-weight:650;
+  color:var(--brand);text-decoration:none;border-bottom:1px dashed rgba(20,98,74,.45);padding-bottom:1px}
+.nq-alt:hover{color:#0b4a36;border-bottom-color:var(--brand)}

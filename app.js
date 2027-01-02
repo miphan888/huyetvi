@@ -451,9 +451,10 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     var s = (META.phacDo || {})[id];
     return '<span class="badge blue" title="' + esc(s ? s.title : '') + '">' + esc(nguonLabel(id)) + '</span>';
   }
-  function secCard(icon, title, inner, cls) {
+  function secCard(icon, title, inner, cls, id) {
     if (!inner) return '';
-    return '<section class="card ' + (cls || '') + '"><div class="card-h"><span class="card-ic">' + icon + '</span><h2>' + esc(title) + '</h2></div>' + inner + '</section>';
+    return '<section class="card ' + (cls || '') + '"' + (id ? ' id="' + esc(id) + '"' : '') +
+      '><div class="card-h"><span class="card-ic">' + icon + '</span><h2>' + esc(title) + '</h2></div>' + inner + '</section>';
   }
 
   // ---- huyet chinh (xep hang theo chi dinh + kinh dien)
@@ -476,6 +477,12 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     return '';
   }
   var rankNoteShown = false;
+  function duoWrap(a, b) {
+    if (!a && !b) return '';
+    if (!b) return a;
+    if (!a) return b;
+    return '<div class="duo">' + '<div class="duo-a">' + a + '</div>' + b + '</div>';
+  }
   function rankBlock(title, rk, sub) {
     if (!rk || !(rk.m || []).length) return '';
     var withNote = !rankNoteShown;
@@ -957,6 +964,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       (p.kinhDien ? '<dt>Kinh điển gốc</dt><dd>' + esc(p.kinhDien) + '</dd>' : '') +
       '</dl>';
     aside += '<section class="card facts"><div class="card-h"><span class="card-ic">' + IC.grid + '</span><h2>Thông tin nhanh</h2></div>' + facts + '</section>';
+    aside += '@@TOC@@';
 
     // ---- related: nhóm kinh điển / triệu chứng / bệnh (aside)
     var nh = NHOM_BY_POINT.get(p.id) || [];
@@ -987,29 +995,25 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       }).join('') + '</div>');
     }
 
-    // ---- main text cards
-    // 1. vị trí
+    // ---- main text cards (thu tu moi: vi tri -> chu tri -> cong nang -> ...)
+    var toc = [];
+    function S(key, icon, title, html, cls) {
+      if (!html) return '';
+      var sid = 'sec-' + key;
+      toc.push({ id: sid, t: title });
+      return secCard(icon, title, html, cls, sid);
+    }
+    var main = '';
+
+    // 01. vị trí & cách xác định
     var vi = '';
     if (p.viTri) vi += '<div class="subh">Vị trí (chuẩn WHO)</div><p>' + linkifyCodes(p.viTri) + '</p>';
     if (p.viTriThem && norm(p.viTriThem) !== norm(p.viTri)) vi += '<div class="subh">Cách xác định &amp; mẹo lấy huyệt</div><p>' + linkifyCodes(p.viTriThem) + '</p>';
     if (p.viTriLanong && norm(p.viTriLanong) !== norm(p.viTri)) vi += '<div class="subh">Mô tả ngắn</div><p>' + linkifyCodes(p.viTriLanong) + '</p>';
     if (p.cotDo) vi += '<div class="subh">Chuẩn cốt độ (thốn)</div><p>' + esc(p.cotDo) + '</p>';
-    main += secCard(IC.pin, 'Vị trí & cách xác định', vi);
+    main += S('vi-tri', IC.pin, 'Vị trí & cách xác định', vi);
 
-    // 2. giải phẫu
-    var gp = '';
-    if (p.giaiPhau) gp += '<p>' + linkifyCodes(p.giaiPhau) + '</p>';
-    if (p.giaiPhauLanong && norm(p.giaiPhauLanong) !== norm(p.giaiPhau)) gp += '<div class="subh">Giải phẫu dưới da (Lãn Ông)</div><p>' + esc(p.giaiPhauLanong) + '</p>';
-    main += secCard(IC.layers, 'Giải phẫu', gp);
-
-    // 3. tên huyệt
-    main += secCard(IC.book, 'Giải nghĩa tên huyệt', p.tenY ? '<p>' + linkifyCodes(p.tenY) + '</p>' : '');
-
-    // 4. công năng
-    var cn = (p.congNang || []).length ? '<ul>' + p.congNang.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>' : '';
-    main += secCard(IC.bolt, 'Công năng', cn);
-
-    // 5. chủ trị
+    // 02. chủ trị & chỉ định (đưa lên ngay dưới vị trí)
     var ct = '';
     if (p.chuTri) ct += '<div class="subh">Chủ trị lâm sàng</div><p>' + linkifyCodes(p.chuTri) + '</p>';
     if (p.chuTriLanong) ct += '<div class="subh">Chủ trị (Lãn Ông)</div><p>' + linkifyCodes(p.chuTriLanong) + '</p>';
@@ -1021,23 +1025,33 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
           return tid ? chip('#/trieu-chung/' + tid, it, null, 'soft') : '<span class="chip soft">' + esc(it) + '</span>';
         }).join('') + '</div>';
     }
-    main += secCard(IC.pulse, 'Chủ trị & chỉ định', ct);
+    main += S('chu-tri', IC.pulse, 'Chủ trị & chỉ định', ct);
 
-    // 6. kỹ thuật
+    // 03. công năng
+    var cn = (p.congNang || []).length ? '<ul>' + p.congNang.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>' : '';
+    main += S('cong-nang', IC.bolt, 'Công năng', cn);
+
+    // 04. giải phẫu
+    var gp = '';
+    if (p.giaiPhau) gp += '<p>' + linkifyCodes(p.giaiPhau) + '</p>';
+    if (p.giaiPhauLanong && norm(p.giaiPhauLanong) !== norm(p.giaiPhau)) gp += '<div class="subh">Giải phẫu dưới da (Lãn Ông)</div><p>' + esc(p.giaiPhauLanong) + '</p>';
+    main += S('giai-phau', IC.layers, 'Giải phẫu', gp);
+
+    // 05. kỹ thuật
     var kt = '';
     if ((p.kyThuat || []).length) kt += '<ul>' + p.kyThuat.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>';
     if (p.kyThuatVmd) kt += '<div class="subh">Kỹ thuật &amp; lưu ý (Việt Minh Đường)</div><p>' + linkifyCodes(p.kyThuatVmd) + '</p>';
     if (p.kyThuatLanong) kt += '<div class="subh">Kỹ thuật (Lãn Ông)</div><p>' + esc(p.kyThuatLanong) + '</p>';
-    main += secCard(IC.activity, 'Kỹ thuật châm cứu & cứu ngải', kt);
+    main += S('ky-thuat', IC.activity, 'Kỹ thuật châm cứu & cứu ngải', kt);
 
-    // safety
+    // 06. an toàn
     var at = (p.anToan || []).length ? '<ul>' + p.anToan.map(function (x) { return '<li>' + linkifyCodes(x) + '</li>'; }).join('') + '</ul>' : '';
-    main += secCard(IC.shield, 'Lưu ý an toàn', at, 'warn');
+    main += S('an-toan', IC.shield, 'Lưu ý an toàn', at, 'warn');
 
-    // 7. phối huyệt
-    main += secCard(IC.link, 'Phối huyệt cổ phương', p.phoiHuyet ? paras(p.phoiHuyet) : '');
+    // 07. phối huyệt
+    main += S('phoi-huyet', IC.link, 'Phối huyệt cổ phương', p.phoiHuyet ? paras(p.phoiHuyet) : '');
 
-    // 8. khảo chứng
+    // 08. khảo chứng
     var kc = '';
     if (p.khaoChung) kc += paras(p.khaoChung);
     if ((p.coDien || []).length) {
@@ -1050,21 +1064,24 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
           (c.source ? '<div class="src">' + esc(c.source) + '</div>' : '') + '</div>';
       });
     }
-    main += secCard(IC.scroll, 'Khảo chứng & kinh điển', kc);
+    main += S('khao-chung', IC.scroll, 'Khảo chứng & kinh điển', kc);
 
-    // nguồn
+    // 09. giải nghĩa tên
+    main += S('ten-huyet', IC.book, 'Giải nghĩa tên huyệt', p.tenY ? '<p>' + linkifyCodes(p.tenY) + '</p>' : '');
+
+    // 10. nguồn
     var ng = '';
     if (p.loTrinh) ng += '<div class="subh">Lộ trình kinh mạch</div><p>' + esc(p.loTrinh) + '</p>';
-    if ((p.nguon || []).length) ng += '<div class="subh">Nguồn dữ liệu</div><div class="chips">' + p.nguon.map(function (s) {
+    if ((p.nguon || []).length) ng += '<div class="subh">Nguồn dữ liệu</div><div class="chips">' + p.nguon.map(function (x) {
       var m = { bacsiduy: 'BS Lê Trọng Duy · bacsiduy.vn', vmd: 'Việt Minh Đường', lanong: 'Lãn Ông Bí Pháp' };
-      return '<span class="chip soft">' + esc(m[s] || s) + '</span>';
+      return '<span class="chip soft">' + esc(m[x] || x) + '</span>';
     }).join('') + '</div>';
     if ((p.refs || []).length) {
       ng += '<div class="subh">Tham chiếu</div><ul>' + p.refs.map(function (r) {
         return '<li>' + (r.u ? '<a href="' + esc(r.u) + '" target="_blank" rel="noopener">' + esc(r.t || r.u) + '</a>' : esc(r.t)) + '</li>';
       }).join('') + '</ul>';
     }
-    main += secCard(IC.doc, 'Nguồn & tham chiếu', ng);
+    main += S('nguon', IC.doc, 'Nguồn & tham chiếu', ng);
 
     // pager (prev/next in kinh)
     if (pts.length > 1) {
@@ -1088,12 +1105,36 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       (p.nguHanh ? badge(p.nguHanh) : '') +
       '</div></section>';
 
+    var tocHtml = '';
+    if (toc.length >= 3) {
+      tocHtml = '<nav class="card pt-toc" aria-label="Mục lục trang"><div class="card-h"><span class="card-ic">' + IC.book + '</span>' +
+        '<h2>Trong trang này</h2></div><ol>' + toc.map(function (x) {
+          return '<li><a href="#' + esc(x.id) + '" data-toc="' + esc(x.id) + '">' + esc(x.t) + '</a></li>';
+        }).join('') + '</ol></nav>';
+    }
+    aside = aside.replace('@@TOC@@', tocHtml);
+
     app.innerHTML = '<div class="page ptpage"><div class="pt">' + hero +
       '<div class="pt-body"><aside class="pt-aside">' + aside + '</aside><div class="pt-main">' + main + '</div></div>' +
       '</div></div>';
 
+    // muc luc: to sang muc dang doc
+    if (toc.length >= 3 && window.IntersectionObserver) {
+      var links = {};
+      app.querySelectorAll('.pt-toc a[data-toc]').forEach(function (l) { links[l.getAttribute('data-toc')] = l; });
+      var io = new IntersectionObserver(function (ents) {
+        ents.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          Object.keys(links).forEach(function (k) { links[k].classList.toggle('on', k === en.target.id); });
+        });
+      }, { rootMargin: '-96px 0px -68% 0px', threshold: 0 });
+      app.querySelectorAll('.pt-main .card[id]').forEach(function (el) { io.observe(el); });
+      if (toc[0] && links[toc[0].id]) links[toc[0].id].classList.add('on');
+    }
+
     // video buttons -> player modal
     app.querySelectorAll('.vid').forEach(function (b) {
+      b.__bound = 1;
       b.addEventListener('click', function () { openVideo(b.getAttribute('data-vid'), b.getAttribute('data-vt')); });
     });
 
@@ -1247,7 +1288,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<section class="pt-hero"><div class="pt-kicker"><span class="pt-code">' + esc(t.so) + ' huyệt</span>' +
       (t.biet || []).map(function (b) { return '<span class="chip">' + esc(b) + '</span>'; }).join('') + '</div>' +
       '<h1>' + esc(t.ten) + '</h1></section>' +
-      rankBlock('Huyệt chính', rk, 'theo chỉ định & kinh điển') +
+      duoWrap(rankBlock('Huyệt chính', rk, 'theo chỉ định & kinh điển'), lecturePanel('tc', id, t.ten, t.biet)) +
       '<div style="height:12px"></div>' +
       secCard(IC.pulse, 'Chỉ định gốc trong dữ liệu', '<div class="chips">' + t.items.map(function (it) { return '<span class="chip soft">' + esc(it) + '</span>'; }).join('') + '</div>' +
         '<div class="note">Danh sách huyệt bên dưới gồm mọi huyệt có ít nhất một trong các chỉ định trên trong hồ sơ nguồn (Bác sĩ Lê Trọng Duy – đối chiếu WHO/KMCRIC/NRICM và phác đồ Bộ Y tế).</div>');
@@ -1255,8 +1296,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       html += '<div style="height:12px"></div>' + secCard(IC.cross, 'Bệnh & phác đồ liên quan', '<div class="chips">' +
         t.benh.map(function (bid) { var b = benhBy.get(bid); return b ? chip('#/benh/' + bid, b.ten, b.huyet.length + ' huyệt', 'soft blue') : ''; }).join('') + '</div>');
     }
-    html += neqBlock('tc', id) +
-      '<div class="shead"><h2>Huyệt chủ trị</h2><p>' + esc(pts.length) + ' huyệt</p></div>' + plist(pts, '', rankMap(rk)) + '</div>';
+    html += '<div class="shead"><h2>Huyệt chủ trị</h2><p>' + esc(pts.length) + ' huyệt</p></div>' + plist(pts, '', rankMap(rk)) + '</div>';
     app.innerHTML = html;
   }
 
@@ -1317,7 +1357,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<div style="height:12px"></div>';
     var rk = rankOf('benh', id);
     var rkThe = (rk && rk.the) || [];
-    if (rk) html += rankBlock('Huyệt chính của phác đồ', rk, b.the.length + ' thể') + '<div style="height:12px"></div>';
+    if (rk) html += duoWrap(rankBlock('Huyệt chính của phác đồ', rk, b.the.length + ' thể'), lecturePanel('benh', id, b.ten, [])) + '<div style="height:12px"></div>';
     b.the.forEach(function (th) {
       html += '<div class="the"><h3>' + esc(th.ten === 'Chung' ? 'Phác đồ chung' : th.ten) + '</h3>' +
         (b.the.length > 1 ? rankBlock('Huyệt chính thể này', rkThe[b.the.indexOf(th)] || null, '') : '') +
@@ -1333,7 +1373,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       });
       html += '</div><div style="height:12px"></div>';
     });
-    html += neqBlock('benh', id) + '</div>';
+    html += '</div>';
     app.innerHTML = html;
   }
 
@@ -1917,7 +1957,8 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   var NEQ = window.HUYET_NEQ || { lectures: [], tc: {}, benh: {}, meta: {} };
   var N_BY = {};
   NEQ.lectures.forEach(function (L) { N_BY[L.n] = L; });
-  var NS = { q: '', open: {} };
+  var NS = { q: '', open: {}, topic: '' };
+  var DTERM = window.HUYET_DTERM || { map: {}, cancer: [] };
 
   function nTime(sec) {
     sec = Math.max(0, +sec || 0);
@@ -1927,6 +1968,97 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   function nPlay(L, sec) {
     if (!L) return;
     openVideo(L.id, 'TẬP ' + L.n + '/' + (NEQ.meta.total || 78) + ' · ' + L.title, sec || 0);
+  }
+  function wordHit(hay, q) {
+    var esc2 = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp('(^|[^a-z0-9])' + esc2 + '([^a-z0-9]|$)').test(hay);
+  }
+  function nPhraseHits(phrase) {
+    var q = vfold(phrase || '').trim();
+    if (q.length < 3) return [];
+    var rows = [];
+    NEQ.lectures.forEach(function (L) {
+      var tb = vfold(L.title);
+      (L.chapters || []).forEach(function (c) {
+        if (wordHit(vfold(c.t), q)) rows.push({ L: L, c: c, sc: q.length + 40 });
+      });
+      if (wordHit(tb, q)) rows.push({ L: L, c: null, sc: q.length + 20 });
+    });
+    return rows;
+  }
+  function nGroup(rows, limit) {
+    var by = {};
+    rows.forEach(function (r) {
+      var g = by[r.L.n] || (by[r.L.n] = { L: r.L, hits: [], sc: 0 });
+      g.sc += r.sc;
+      if (r.c && !g.hits.some(function (x) { return x.s === r.c.s; })) g.hits.push(r.c);
+    });
+    var out = Object.keys(by).map(function (k) { return by[k]; });
+    out.forEach(function (g) { g.hits.sort(function (a, b) { return (a.s || 0) - (b.s || 0); }); });
+    out.sort(function (a, b) { return b.hits.length - a.hits.length || b.sc - a.sc || a.L.n - b.L.n; });
+    return out.slice(0, limit || 20);
+  }
+  var NTOPICS = {
+    cancer: { label: 'Ung bướu · u nang · ung thư', terms: DTERM.cancer, tops: ['ung thu', 'u xo'],
+      kw: ['ung thu', 'buou', 'u nang', 'khoi u', 'nhung nham', 'u xo', 'hach'] },
+    uxo: { label: 'U xơ · nang phụ khoa', terms: ['trung ha', 'thach ha', 'sung nhim', 'nham mach', 'am dinh'],
+      tops: ['u xo'], kw: ['u xo', 'nang', 'tu cung', 'buong trung', 'phu khoa'] },
+    giap: { label: 'Tuyến giáp · anh lựu', terms: ['anh luu'], tops: ['tuyen giap'],
+      kw: ['buou co', 'tuyen giap', 'giap', 'buou'] },
+    tyvi: { label: 'Dạ dày · tỳ vị', terms: ['vi quang', 'ty vi', 'au thuc', 'vi nghich'], tops: ['da day'],
+      kw: ['bao tu', 'da day', 'tua bao tu', 'viem loet'] },
+    phe: { label: 'Phế · ho hen suyễn', terms: ['khai', 'suyen', 'phe', 'khi nghich'], tops: ['ho – hen'],
+      kw: ['ho', 'hen', 'suyen', 'phoi', 'kho tho'] }
+  };
+  function nTopicVideos(key) {
+    var cfg = NTOPICS[key];
+    if (!cfg) return [];
+    var keys = [];
+    (TEACH.topics || []).forEach(function (t) {
+      var n = vfold((t && t.ten) || '');
+      cfg.tops.forEach(function (want) { if (n.indexOf(vfold(want)) >= 0 && keys.indexOf(t.k) < 0) keys.push(t.k); });
+    });
+    var kws = (cfg.kw || []).map(vfold);
+    var out = (TEACH.videos || []).filter(function (v) {
+      return (v.tp || []).some(function (k) { return keys.indexOf(k) >= 0; });
+    });
+    out.forEach(function (v) {
+      var pos = 99;
+      (v.tp || []).forEach(function (k, i) { if (keys.indexOf(k) >= 0 && i < pos) pos = i; });
+      var tb = vfold(v.t);
+      var th = 0;
+      kws.forEach(function (w) { if (w.length >= 3 && wordHit(tb, w)) th = 1; });
+      v._s = th * 120 - pos * 14 - (v.tp || []).length * 4 + Math.min(9, Math.log(1 + (v.views || 0)) / 2.2);
+    });
+    out.sort(function (a, b) { return b._s - a._s; });
+    return out.slice(0, 12);
+  }
+  function nTopicHtml(key) {
+    var cfg = NTOPICS[key];
+    if (!cfg) return '';
+    var rows = [];
+    (cfg.terms || []).forEach(function (t) { rows = rows.concat(nPhraseHits(t)); });
+    var grp = nGroup(rows, 12);
+    var vids = nTopicVideos(key);
+    var html = '<div class="ntopich"><b>' + esc(cfg.label) + '</b><span>' + grp.length + ' bài giảng Nội kinh · ' +
+      vids.length + ' video của 2 thầy</span><button type="button" class="ntopicx" data-ntopic="">Xoá lọc</button></div>';
+    html += '<div class="ntsec"><h3>Nghê Hải Hạ · Hoàng Đế Nội Kinh</h3>';
+    html += grp.length ? grp.map(function (h) { return nqResHtml(h); }).join('') :
+      '<p class="ntnone">Mục lục 44 tập hiện có chưa nhắc tới nhóm bệnh này. Nội kinh bàn khối u bằng thuật ngữ cổ ' +
+      '(nham, trưng hà, tích tụ, thạch hà…) ở các thiên Phúc Trung Luận, Kỳ Bệnh Luận, Thủy Trướng, Ung Nhọt — ' +
+      'những thiên này nằm trong các tập 45–78 mà kênh chưa đăng.</p>';
+    html += '</div>';
+    if (vids.length) {
+      html += '<div class="ntsec"><h3>Thầy Lý Phước Lộc · Thầy Đỗ Đức Ngọc</h3><div class="vids ntg">' +
+        vids.map(function (v) {
+          return '<button type="button" class="vcard vid" data-vid="' + esc(v.id) + '" data-vt="' + esc(v.t) + '">' +
+            '<span class="vthumb"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+            '<span class="vplay">' + IC.play + '</span>' + (v.len ? '<span class="vlen">' + esc(v.len) + '</span>' : '') + '</span>' +
+            '<span class="vmeta"><b>' + esc(v.t) + '</b><i>' + esc([vTeacher(v), v.len, v.views ? fmtViews(v.views) : ''].filter(Boolean).join(' · ')) + '</i></span>' +
+            '</button>';
+        }).join('') + '</div></div>';
+    }
+    return html;
   }
   function nSearch(q) {
     var toks = vfold(q).split(' ').filter(Boolean);
@@ -1962,8 +2094,10 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
   }
   function chapterList(L) {
     if (!L.chapters.length) {
-      return '<p class="nq-none">Tập này chưa có mục lục trong phần mô tả của kênh.</p>' +
-        '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem bài giảng</button></div>';
+      var q = encodeURIComponent('Nghê Hải Hạ ' + L.title);
+      return '<p class="nq-none">Kênh chưa đăng mục lục cho tập này (phần mô tả chỉ có lời giới thiệu chung).</p>' +
+        '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem bài giảng</button>' +
+        '<a class="nq-alt" href="https://www.youtube.com/results?search_query=' + q + '" target="_blank" rel="noopener">Tìm bản có mục lục</a></div>';
     }
     return '<div class="nq-tl">' + L.chapters.map(function (c) { return chapterRow(L, c); }).join('') + '</div>' +
       '<div class="nq-foot"><button type="button" class="nq-cta" data-neq-play="' + L.n + '">Xem từ đầu</button>' +
@@ -2005,14 +2139,34 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     card.classList.add('is-open');
     NS.open[n] = true;
   }
+  function nqResHtml(h) {
+    var L = h.L;
+    return '<div class="nqres">' +
+      '<button type="button" class="nqres-h" data-neq-open="' + L.n + '">' +
+      '<span class="nqres-ep">TẬP ' + L.n + '</span><span class="nqres-t">' + esc(L.title) + '</span>' +
+      '<span class="nqres-n">' + h.hits.length + '/' + L.chapters.length + '</span></button>' +
+      '<div class="nq-tl">' + (h.hits.length ? h.hits.map(function (c) { return chapterRow(L, c); }).join('') :
+        '<p class="nq-none">Khớp ở tiêu đề bài giảng.</p>') + '</div></div>';
+  }
   function paintNeq() {
     var list = document.getElementById('nList');
     var res = document.getElementById('nRes');
     var cnt = document.getElementById('nCount');
     if (!list) return;
     var q = NS.q.trim();
+    if (!q && NS.topic) {
+      list.hidden = true;
+      if (res) {
+        res.hidden = false;
+        res.innerHTML = nTopicHtml(NS.topic);
+        var cfg = NTOPICS[NS.topic] || {};
+        if (cnt) cnt.textContent = (cfg.label || 'Chủ đề');
+      }
+      return;
+    }
     if (!q) {
       if (res) { res.hidden = true; res.innerHTML = ''; }
+      NS.topic = '';
       list.hidden = false;
       list.innerHTML = NEQ.lectures.map(neqCard).join('');
       if (cnt) cnt.textContent = NEQ.lectures.length + ' tập đã đăng';
@@ -2022,15 +2176,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     list.hidden = true;
     if (res) {
       res.hidden = false;
-      res.innerHTML = hits.length ? hits.slice(0, 20).map(function (h) {
-        var L = h.L;
-        return '<div class="nqres">' +
-          '<button type="button" class="nqres-h" data-neq-open="' + L.n + '">' +
-          '<span class="nqres-ep">TẬP ' + L.n + '</span><span class="nqres-t">' + esc(L.title) + '</span>' +
-          '<span class="nqres-n">' + h.hits.length + '/' + L.chapters.length + '</span></button>' +
-          '<div class="nq-tl">' + (h.hits.length ? h.hits.map(function (c) { return chapterRow(L, c); }).join('') :
-            '<p class="nq-none">Khớp ở tiêu đề bài giảng.</p>') + '</div></div>';
-      }).join('') : '<div class="vempty"><b>Không thấy mục lục nào khớp “' + esc(q) + '”</b>' +
+      res.innerHTML = hits.length ? hits.slice(0, 20).map(nqResHtml).join('') : '<div class="vempty"><b>Không thấy mục lục nào khớp “' + esc(q) + '”</b>' +
         '<span>Thử từ khoá khác: hàn nhiệt, mạch tượng, ngược, tý chứng, ngũ tạng…</span></div>';
       if (cnt) cnt.textContent = hits.length + ' bài giảng khớp';
     }
@@ -2050,6 +2196,11 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<svg class="vs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
       '<input id="nq" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm trong mục lục: đau đầu, hàn nhiệt, mạch tượng, ngũ tạng…" aria-label="Tìm trong bài giảng" value="' + esc(NS.q) + '">' +
       '<button type="button" class="vs-go" id="nqGo" aria-label="Tìm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '</div>' +
+      '<div class="ntopics"><span>Nhóm bệnh:</span>' +
+      [['cancer', 'Ung bướu · u nang'], ['uxo', 'U xơ – phụ khoa'], ['giap', 'Tuyến giáp'], ['tyvi', 'Dạ dày · tỳ vị'], ['phe', 'Phế · ho hen']].map(function (x) {
+        return '<button type="button" class="ntopicp" data-ntopic="' + x[0] + '">' + esc(x[1]) + '</button>';
+      }).join('') +
       '</div></section>';
   }
   function viewNeq(arg) {
@@ -2085,6 +2236,89 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<span>' + NEQ.lectures.length + '/' + (NEQ.meta.total || 78) + ' tập · ' + ch + ' mục lục có mốc thời gian · Vietsub</span></span>' +
       '<span class="nb-go">Mở thư viện' + IC.chev + '</span></a>';
   }
+  function teacherVideoHits(ten, extra) {
+    var keys = [ten].concat(extra || []).map(function (x) { return vfold(x).replace(/\s*\(.*?\)\s*/g, ' ').trim(); })
+      .filter(function (k) { return k.length >= 5; });
+    if (!keys.length) return [];
+    var out = [];
+    TEACH.videos.forEach(function (v) {
+      var tpc = (V_TOPIC[v.tp[0]] || {}).ten || '';
+      var hay = vfold(v.t + ' ' + tpc);
+      var sc = 0;
+      keys.forEach(function (k) { if (hay.indexOf(k) >= 0) sc = Math.max(sc, k.length); });
+      if (sc) out.push({ v: v, s: sc });
+    });
+    out.sort(function (a, b) { return b.s - a.s; });
+    return out.slice(0, 4).map(function (x) { return x.v; });
+  }
+  function nPartHits(ten, aliases, limit) {
+    var seen = {}, rows = [];
+    function run(q) {
+      nSearch(q).forEach(function (r) {
+        r.hits.forEach(function (c) {
+          var k = r.L.n + '|' + c.s;
+          if (seen[k]) return;
+          seen[k] = 1;
+          rows.push({ L: r.L, c: c, sc: r.n });
+        });
+        if (!r.hits.length) {
+          var k2 = r.L.n + '|t';
+          if (!seen[k2]) { seen[k2] = 1; rows.push({ L: r.L, c: null, sc: r.n }); }
+        }
+      });
+    }
+    run(ten);
+    (aliases || []).forEach(function (a) { if (rows.length < (limit || 6)) run(a); });
+    rows.sort(function (a, b) { return b.sc - a.sc || a.L.n - b.L.n || (a.c ? a.c.s : 0) - (b.c ? b.c.s : 0); });
+    return rows.slice(0, limit || 6);
+  }
+  function lecturePanel(grp, id, ten, aliases) {
+    var mapped = (NEQ[grp] || {})[id] || [];
+    var rows = nPartHits(ten, aliases, 6);
+    var terms = (DTERM.map || {})[id] || [];
+    if (terms.length) {
+      var extra = [];
+      terms.forEach(function (t) { extra = extra.concat(nPhraseHits(t).slice(0, 3)); });
+      extra.sort(function (a, b) { return b.sc - a.sc || a.L.n - b.L.n; });
+      extra.forEach(function (r) {
+        if (rows.length >= 6) return;
+        if (!rows.some(function (x) { return x.L.n === r.L.n && x.c && r.c && x.c.s === r.c.s; })) rows.push(r);
+      });
+    }
+    // cac muc da duoc gan tay cho dung chung benh luon dung dau
+    mapped.forEach(function (m) {
+      if (!rows.some(function (r) { return r.L.n === m.n && r.c && r.c.s === m.s; })) {
+        var L = N_BY[m.n];
+        if (L) rows.unshift({ L: L, c: { s: m.s || 0, t: m.l }, sc: 999 });
+      }
+    });
+    rows = rows.filter(function (r, i, arr) {
+      return arr.findIndex(function (x) { return x.L.n === r.L.n && x.c && r.c && x.c.s === r.c.s; }) === i;
+    }).slice(0, 6);
+    var vids = teacherVideoHits(ten, aliases);
+    if (!rows.length && !vids.length) return '';
+    var inner = '';
+    if (rows.length) {
+      inner += '<div class="duo-sub">Nghê Hải Hạ · Hoàng Đế Nội Kinh</div><div class="neqchips">' +
+        rows.map(function (r) {
+          var s0 = r.c ? (r.c.s || 0) : 0;
+          return '<button type="button" class="neqchip" data-neq-ch="' + r.L.n + '" data-s="' + s0 + '">' +
+            '<b>T' + r.L.n + '</b><span>' + esc(r.c ? r.c.t : r.L.title) + (s0 ? ' · ' + nTime(s0) : '') + '</span></button>';
+        }).join('') + '</div>';
+    }
+    if (vids.length) {
+      inner += '<div class="duo-sub">Thầy Lý Phước Lộc · Thầy Đỗ Đức Ngọc</div><div class="duo-vids">' +
+        vids.map(function (v) {
+          return '<button type="button" class="duo-vid vid" data-vid="' + esc(v.id) + '" data-vt="' + esc(v.t) + '">' +
+            '<span class="dv-th"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span>' +
+            '<span class="dv-t"><b>' + esc(v.t) + '</b><i>' + esc([vTeacher(v), v.len].filter(Boolean).join(' · ')) + '</i></span>' +
+            '</button>';
+        }).join('') + '</div>';
+    }
+    return '<section class="card duo-b"><div class="card-h"><span class="card-ic">' + IC.play + '</span>' +
+      '<h2>Bài giảng liên quan</h2></div>' + inner +
+      '<p class="neqnote">Chạm một mục để mở đúng đoạn / video ngay trong ứng dụng.</p></section>';
+  }
   function neqBlock(grp, id) {
     var arr = (NEQ[grp] || {})[id];
     if (!arr || !arr.length) return '';
@@ -2100,6 +2334,29 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<p class="neqnote">Mục lục bài giảng Hoàng Đế Nội Kinh (bản Vietsub) nhắc tới chứng bệnh này — chạm để mở đúng đoạn.</p></section>';
   }
   document.addEventListener('click', function (ev) {
+    var vb = ev.target && ev.target.closest ? ev.target.closest('[data-vid]') : null;
+    if (vb) {
+      if (!vb.__bound) openVideo(vb.getAttribute('data-vid'), vb.getAttribute('data-vt'));
+      return;
+    }
+    var nt = ev.target && ev.target.closest ? ev.target.closest('[data-ntopic]') : null;
+    if (nt) {
+      NS.topic = nt.getAttribute('data-ntopic') || '';
+      NS.q = '';
+      var qi = document.getElementById('nq');
+      if (qi) qi.value = '';
+      paintNeq();
+      var rs = document.getElementById('nRes');
+      if (rs && rs.innerHTML) rs.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+    var tc = ev.target && ev.target.closest ? ev.target.closest('[data-toc]') : null;
+    if (tc) {
+      ev.preventDefault();
+      var target = document.getElementById(tc.getAttribute('data-toc'));
+      if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     var t = ev.target && ev.target.closest ? ev.target : null;
     if (!t) return;
     var chip = t.closest('.neqchip,.neqch');
@@ -2320,7 +2577,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     }
     grid.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('.vcard') : null;
-      if (b) openVideo(b.getAttribute('data-vid'), b.getAttribute('data-vt'));
+      if (b) { b.__bound = 1; openVideo(b.getAttribute('data-vid'), b.getAttribute('data-vt')); }
     });
     document.addEventListener('click', function (ev) {
       if (sug.hidden) return;
