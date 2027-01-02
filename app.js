@@ -2237,6 +2237,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<span class="nb-go">Mở thư viện' + IC.chev + '</span></a>';
   }
   var ALLOW1 = { nham: 1, suyen: 1, nac: 1, sot: 1, buou: 1, ho: 1 };
+  var GENERIC = { 'ty vi': 1, 'can': 1, 'phe': 1, 'than': 1, 'kinh': 1, 'huyet': 1, 'vi': 1, 'ty': 1, 'tam': 1, 'khai': 1, 'khi': 1, 'can dam': 1, 'than khi': 1, 'kinh can': 1 };
   var NEG = {
     'dau dau': 'goi|khuyu|co|tay|chan|lung|vai|gay|mat|rang|bung|hong',
     'dau bung': 'kinh',
@@ -2335,17 +2336,27 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       rows.push(r);
     }
     if (phrases.length) {
+      // cum tu cang pho bien trong kho thi cang it gia tri phan biet
+      var df = {};
+      phrases.forEach(function (ph) {
+        var n = 0;
+        NEQ.lectures.forEach(function (L) {
+          (L.chapters || []).forEach(function (c) { if (wordHit(vfold(c.t), ph.p)) n++; });
+        });
+        df[ph.p] = n;
+      });
+      function penal(b) { return b.sc - Math.min(26, Math.max(0, (df[b.why] || 0) - 6) * 2); }
       NEQ.lectures.forEach(function (L) {
         var any = false;
         (L.chapters || []).forEach(function (c) {
           var b = scoreText(c.t, phrases);
           if (!b) return;
           any = true;
-          push({ L: L, c: c, sc: b.sc, why: b.why });
+          if (!GENERIC[b.why]) push({ L: L, c: c, sc: penal(b), why: b.why });
         });
         if (!any) {
           var bt = scoreText(L.title, phrases);
-          if (bt) push({ L: L, c: null, sc: bt.sc - 4, why: bt.why });
+          if (bt && !GENERIC[bt.why]) push({ L: L, c: null, sc: penal(bt) - 4, why: bt.why });
         }
       });
     }
@@ -2354,6 +2365,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       var L = N_BY[m.n];
       if (L) push({ L: L, c: { s: m.s || 0, t: m.l }, sc: 999, why: '' });
     });
+    rows = rows.filter(function (r) { return r.sc >= 12; });   // duoi nguong = cum tu qua pho bien
     rows.sort(function (a, b) {
       return b.sc - a.sc || a.L.n - b.L.n || (((a.c && a.c.s) || 0) - ((b.c && b.c.s) || 0));
     });
