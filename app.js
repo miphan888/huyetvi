@@ -2236,88 +2236,159 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<span>' + NEQ.lectures.length + '/' + (NEQ.meta.total || 78) + ' tập · ' + ch + ' mục lục có mốc thời gian · Vietsub</span></span>' +
       '<span class="nb-go">Mở thư viện' + IC.chev + '</span></a>';
   }
-  function teacherVideoHits(ten, extra) {
-    var keys = [ten].concat(extra || []).map(function (x) { return vfold(x).replace(/\s*\(.*?\)\s*/g, ' ').trim(); })
-      .filter(function (k) { return k.length >= 5; });
-    if (!keys.length) return [];
+  var ALLOW1 = { nham: 1, suyen: 1, nac: 1, sot: 1, buou: 1, ho: 1 };
+  var NEG = {
+    'dau dau': 'goi|khuyu|co|tay|chan|lung|vai|gay|mat|rang|bung|hong',
+    'dau bung': 'kinh',
+    'dau co': 'tay|chan|khuyu'
+  };
+  function syl(p) { return p ? p.split(' ').length : 0; }
+  function phrasesOf(id, ten, aliases) {
+    var out = [], seen = {};
+    function add(x, src) {
+      var p = vfold(x || '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!p || p.length < 3 || seen[p]) return;
+      var n = syl(p);
+      if (n < 2 && !ALLOW1[p]) return;
+      seen[p] = 1;
+      out.push({ p: p, w: n, src: src });
+    }
+    String(ten || '').split(/[,;/]/).forEach(function (x, i) { add(x, i === 0 ? 'main' : 'ten'); });
+    (aliases || []).forEach(function (x) { add(x, 'alias'); });
+    ((DTERM.map || {})[id] || []).forEach(function (x) { add(x, 'cls'); });
+    ((DTERM.video || {})[id] || []).forEach(function (x) { add(x, 'vid'); });
+    ((DTERM.skip || {})[id] || []).forEach(function (x) {
+      var p = vfold(x || '').trim();
+      out = out.filter(function (o) { return o.p !== p; });
+    });
+    out.sort(function (a, b) { return b.w - a.w; });
+    return out;
+  }
+  function negHit(hay, p) {
+    var n = NEG[p];
+    if (!n) return false;
+    var e = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp('(^|[^a-z0-9])' + e + '\\s+(?:' + n + ')([^a-z0-9]|$)').test(hay);
+  }
+  function scoreText(text, phrases) {
+    var hay = vfold(text || '');
+    var best = null;
+    phrases.forEach(function (ph) {
+      if (!wordHit(hay, ph.p)) return;
+      if (negHit(hay, ph.p)) return;
+      var sc = 16 + (ph.w - 1) * 12 + (ph.src === 'main' ? 18 : ph.src === 'ten' ? 8 : ph.src === 'alias' || ph.src === 'vid' ? 5 : 0);
+      if (!best || sc > best.sc) best = { sc: sc, why: ph.p };
+    });
+    return best;
+  }
+  function relWhy(id) {
+    var t = (window.HUYET_TRIEU_CHUNG || []).filter(function (x) { return x.id === id; })[0] ||
+      (window.HUYET_BENH || []).filter(function (x) { return x.id === id; })[0];
+    if (!t) return [];
+    var phrases = phrasesOf(id, t.ten, t.biet || []);
     var out = [];
     TEACH.videos.forEach(function (v) {
-      var tpc = (V_TOPIC[v.tp[0]] || {}).ten || '';
-      var hay = vfold(v.t + ' ' + tpc);
-      var sc = 0;
-      keys.forEach(function (k) { if (hay.indexOf(k) >= 0) sc = Math.max(sc, k.length); });
-      if (sc) out.push({ v: v, s: sc });
+      var bb = scoreText(v.t, phrases);
+      if (bb) out.push({ t: v.t.slice(0, 60), why: bb.why, sc: bb.sc });
+    });
+    return out.slice(0, 12);
+  }
+  window.__rel = { why: relWhy, phrases: phrasesOf };
+  function teacherVideoHits(ten, aliases, id) {
+    var phrases = phrasesOf(id, ten, aliases);
+    if (!phrases.length) return [];
+    var out = [];
+    TEACH.videos.forEach(function (v) {
+      var t = vfold(v.t);
+      var b = scoreText(t, phrases);
+      if (!b) return;
+      var at = t.indexOf(b.why);
+      var commasAll = (v.t.match(/[,;\u2013|-]/g) || []).length;
+      if (commasAll > 4 && at > 30) return;   // tieu de liet ke nhieu benh, tu khoa nam sau
+      if (at > 40 && t.length > 60) return;    // tieu de dai, tu khoa nam sau nua -> nhieu kha nang liet ke
+      if (ALLOW1[b.why]) {
+        var commas0 = (v.t.match(/[,;\u2013|-]/g) || []).length;
+        if (at > 30 || commas0 > 4) return;
+      }
+      var sc = b.sc - Math.min(18, Math.max(0, Math.floor(at / 12)) * 3) -
+        Math.min(10, Math.floor(t.length / 30) * 2) -
+        Math.min(9, ((v.t.match(/[,;\u2013|-]/g) || []).length) * 2) -
+        Math.min(6, Math.max(0, ((v.tp || []).length) - 3) * 2) -
+        (/ai phan tich|phe binh/.test(t) ? 6 : 0);
+      out.push({ v: v, s: sc });
     });
     out.sort(function (a, b) { return b.s - a.s; });
-    return out.slice(0, 4).map(function (x) { return x.v; });
+    var seen = {};
+    return out.filter(function (x) { return x.s >= 14; })
+      .map(function (x) { return x.v; })
+      .filter(function (v) { if (seen[v.id]) return false; seen[v.id] = 1; return true; })
+      .slice(0, 4);
   }
-  function nPartHits(ten, aliases, limit) {
-    var seen = {}, rows = [];
-    function run(q) {
-      nSearch(q).forEach(function (r) {
-        r.hits.forEach(function (c) {
-          var k = r.L.n + '|' + c.s;
-          if (seen[k]) return;
-          seen[k] = 1;
-          rows.push({ L: r.L, c: c, sc: r.n });
+  function lecturePanel(grp, id, ten, aliases) {
+    var phrases = phrasesOf(id, ten, aliases);
+    var mapped = (NEQ[grp] || {})[id] || [];
+    var rows = [], seenKey = {};
+    function push(r) {
+      var k = r.L.n + '|' + (r.c ? r.c.s : 't');
+      if (seenKey[k]) return;
+      seenKey[k] = 1;
+      rows.push(r);
+    }
+    if (phrases.length) {
+      NEQ.lectures.forEach(function (L) {
+        var any = false;
+        (L.chapters || []).forEach(function (c) {
+          var b = scoreText(c.t, phrases);
+          if (!b) return;
+          any = true;
+          push({ L: L, c: c, sc: b.sc, why: b.why });
         });
-        if (!r.hits.length) {
-          var k2 = r.L.n + '|t';
-          if (!seen[k2]) { seen[k2] = 1; rows.push({ L: r.L, c: null, sc: r.n }); }
+        if (!any) {
+          var bt = scoreText(L.title, phrases);
+          if (bt) push({ L: L, c: null, sc: bt.sc - 4, why: bt.why });
         }
       });
     }
-    run(ten);
-    (aliases || []).forEach(function (a) { if (rows.length < (limit || 6)) run(a); });
-    rows.sort(function (a, b) { return b.sc - a.sc || a.L.n - b.L.n || (a.c ? a.c.s : 0) - (b.c ? b.c.s : 0); });
-    return rows.slice(0, limit || 6);
-  }
-  function lecturePanel(grp, id, ten, aliases) {
-    var mapped = (NEQ[grp] || {})[id] || [];
-    var rows = nPartHits(ten, aliases, 6);
-    var terms = (DTERM.map || {})[id] || [];
-    if (terms.length) {
-      var extra = [];
-      terms.forEach(function (t) { extra = extra.concat(nPhraseHits(t).slice(0, 3)); });
-      extra.sort(function (a, b) { return b.sc - a.sc || a.L.n - b.L.n; });
-      extra.forEach(function (r) {
-        if (rows.length >= 6) return;
-        if (!rows.some(function (x) { return x.L.n === r.L.n && x.c && r.c && x.c.s === r.c.s; })) rows.push(r);
-      });
-    }
-    // cac muc da duoc gan tay cho dung chung benh luon dung dau
+    // muc da gan tay cho dung chung benh luon dung dau
     mapped.forEach(function (m) {
-      if (!rows.some(function (r) { return r.L.n === m.n && r.c && r.c.s === m.s; })) {
-        var L = N_BY[m.n];
-        if (L) rows.unshift({ L: L, c: { s: m.s || 0, t: m.l }, sc: 999 });
-      }
+      var L = N_BY[m.n];
+      if (L) push({ L: L, c: { s: m.s || 0, t: m.l }, sc: 999, why: '' });
     });
-    rows = rows.filter(function (r, i, arr) {
-      return arr.findIndex(function (x) { return x.L.n === r.L.n && x.c && r.c && x.c.s === r.c.s; }) === i;
-    }).slice(0, 6);
-    var vids = teacherVideoHits(ten, aliases);
+    rows.sort(function (a, b) {
+      return b.sc - a.sc || a.L.n - b.L.n || (((a.c && a.c.s) || 0) - ((b.c && b.c.s) || 0));
+    });
+    // moi cum tu chi giu toi da 2 muc de danh cho nhieu khia canh khac nhau
+    var whyN = {}, keep = [];
+    rows.forEach(function (r) {
+      var k = r.why || '_';
+      whyN[k] = (whyN[k] || 0) + 1;
+      if (whyN[k] <= 2) keep.push(r);
+    });
+    rows = keep.slice(0, 6);
+    var vids = teacherVideoHits(ten, aliases, id);
     if (!rows.length && !vids.length) return '';
     var inner = '';
     if (rows.length) {
-      inner += '<div class="duo-sub">Nghê Hải Hạ · Hoàng Đế Nội Kinh</div><div class="neqchips">' +
+      inner += '<div class="duo-sub">Ngh\u00ea H\u1ea3i H\u1ea1 \u00b7 Ho\u00e0ng \u0110\u1ebf N\u1ed9i Kinh</div><div class="neqchips">' +
         rows.map(function (r) {
           var s0 = r.c ? (r.c.s || 0) : 0;
           return '<button type="button" class="neqchip" data-neq-ch="' + r.L.n + '" data-s="' + s0 + '">' +
-            '<b>T' + r.L.n + '</b><span>' + esc(r.c ? r.c.t : r.L.title) + (s0 ? ' · ' + nTime(s0) : '') + '</span></button>';
+            '<b>T' + r.L.n + '</b><span>' + esc(r.c ? r.c.t : r.L.title) + (s0 ? ' \u00b7 ' + nTime(s0) : '') +
+            (r.why ? '<em>\u00b7 ' + esc(r.why) + '</em>' : '') + '</span></button>';
         }).join('') + '</div>';
     }
     if (vids.length) {
-      inner += '<div class="duo-sub">Thầy Lý Phước Lộc · Thầy Đỗ Đức Ngọc</div><div class="duo-vids">' +
+      inner += '<div class="duo-sub">Th\u1ea7y L\u00fd Ph\u01b0\u1edbc L\u1ed9c \u00b7 Th\u1ea7y \u0110\u1ed7 \u0110\u1ee9c Ng\u1ecdc</div><div class="duo-vids">' +
         vids.map(function (v) {
           return '<button type="button" class="duo-vid vid" data-vid="' + esc(v.id) + '" data-vt="' + esc(v.t) + '">' +
             '<span class="dv-th"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span>' +
-            '<span class="dv-t"><b>' + esc(v.t) + '</b><i>' + esc([vTeacher(v), v.len].filter(Boolean).join(' · ')) + '</i></span>' +
+            '<span class="dv-t"><b>' + esc(v.t) + '</b><i>' + esc([vTeacher(v), v.len].filter(Boolean).join(' \u00b7 ')) + '</i></span>' +
             '</button>';
         }).join('') + '</div>';
     }
     return '<section class="card duo-b"><div class="card-h"><span class="card-ic">' + IC.play + '</span>' +
-      '<h2>Bài giảng liên quan</h2></div>' + inner +
-      '<p class="neqnote">Chạm một mục để mở đúng đoạn / video ngay trong ứng dụng.</p></section>';
+      '<h2>B\u00e0i gi\u1ea3ng li\u00ean quan</h2></div>' + inner +
+      '<p class="neqnote">Ch\u1ec9 hi\u1ec7n m\u1ee5c kh\u1edbp \u0111\u00fang c\u1ee5m t\u1eeb b\u1ec7nh (t\u1eeb 2 \u00e2m ti\u1ebft tr\u1edf l\u00ean) \u2014 ch\u1ea1m \u0111\u1ec3 m\u1edf \u0111\u00fang \u0111o\u1ea1n / video.</p></section>';
   }
   function neqBlock(grp, id) {
     var arr = (NEQ[grp] || {})[id];

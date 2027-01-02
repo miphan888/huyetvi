@@ -1521,3 +1521,4 @@ body.a2hs-open{overflow:hidden}
 .nq-alt{display:inline-flex;align-items:center;gap:5px;margin-left:10px;font-size:11.5px;font-weight:650;
   color:var(--brand);text-decoration:none;border-bottom:1px dashed rgba(20,98,74,.45);padding-bottom:1px}
 .nq-alt:hover{color:#0b4a36;border-bottom-color:var(--brand)}
+.neqchip em{font-style:normal;font-size:9.5px;opacity:.62;margin-left:5px;font-weight:600}
