@@ -185,8 +185,42 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     ]);
   });
 
-  var FUZZY = INDEX.filter(function (e) { return e.type === 'huyet' || e.type === 'trieu-chung' || e.type === 'nhom'; })
-    .map(function (e) { return { e: e, toks: norm(e.name).split(' ').filter(Boolean) }; });
+  // ---- cach viet khac (tieng Anh, viet tat, ten goi khac) + ten kinh tieng Anh
+  (function applyAliases() {
+    var A = window.HV_ALIAS || {};
+    var byType = { 'trieu-chung': A.tc || {}, 'benh': A.benh || {}, 'huyet': A.huyet || {}, 'nhom': A.nhom || {}, 'kinh': A.kinh || {} };
+    INDEX.forEach(function (e) {
+      var m = byType[e.type] || {};
+      var list = m[e.id] || (e.code ? m[e.code] : null) || null;
+      var keys = [];
+      function addAlias(a) {
+        var sN = norm(a);
+        if (!sN || sN.length < 3) return;
+        keys.push({ s: sN, w: 152, k: 'a', al: a });
+        var c = compact(a);
+        if (c && c !== sN && c.length >= 5) keys.push({ s: c, w: 148, k: 'a', al: a, cp: 1 });
+      }
+      (list || []).forEach(addAlias);
+      if (e.type === 'huyet' && e.n) {
+        var p = e.n, en = (A.kinh || {})[p.k] || [];
+        var num = String(p.so == null ? '' : p.so).replace(/^0+/, '');
+        en.forEach(function (x) { if (num) addAlias(x + ' ' + num); });
+      }
+      if (keys.length) {
+        e.alias = (list || []).slice();
+        e.keys = keys.concat(e.keys);
+      }
+    });
+  })();
+  var FUZZY = INDEX.filter(function (e) {
+    return e.type === 'huyet' || e.type === 'trieu-chung' || e.type === 'nhom' || e.type === 'benh';
+  }).map(function (e) {
+    var toks = norm(e.name).split(' ').filter(Boolean);
+    (e.alias || []).forEach(function (a) {
+      norm(a).split(' ').forEach(function (t) { if (t && toks.indexOf(t) < 0) toks.push(t); });
+    });
+    return { e: e, toks: toks };
+  });
 
   function editDist(a, b, max) {
     if (Math.abs(a.length - b.length) > max) return max + 1;
@@ -210,20 +244,24 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
 
   function scoreEntity(ent, nq, tokens, raw) {
     var best = 0, i, j;
+    ent._m = null;
+    var nqc = nq ? nq.replace(/ /g, '') : '';
+    function take(v, al) { if (v > best) { best = v; ent._m = al || null; } }
     for (i = 0; i < ent.keys.length; i++) {
       var k = ent.keys[i];
       if (k.k === 'h') {
-        if (raw && k.s.indexOf(raw) >= 0) best = Math.max(best, k.w * (k.s === raw ? 1 : 0.88));
+        if (raw && k.s.indexOf(raw) >= 0) take(k.w * (k.s === raw ? 1 : 0.88), k.al);
         continue;
       }
       if (!nq) continue;
-      var s = k.s, f = 0;
-      if (s === nq) f = 1;
-      else if (s.indexOf(nq) === 0) f = 0.9;
-      else if ((' ' + s).indexOf(' ' + nq) >= 0) f = 0.8;
-      else if (nq.length >= 3 && s.indexOf(nq) >= 0) f = 0.6;
-      if (f) { best = Math.max(best, k.w * f); continue; }
-      if (tokens.length > 1) {
+      var s = k.s, f = 0, cand = k.cp ? nqc : nq;
+      if (!cand) continue;
+      if (s === cand) f = 1;
+      else if (s.indexOf(cand) === 0) f = 0.92;
+      else if ((' ' + s).indexOf(' ' + cand) >= 0) f = 0.82;
+      else if (cand.length >= 3 && s.indexOf(cand) >= 0) f = 0.6;
+      if (f) { take(k.w * f, k.al); continue; }
+      if (!k.cp && tokens.length > 1) {
         var all = true, sum = 0;
         for (j = 0; j < tokens.length; j++) {
           var t = tokens[j], g = 0;
@@ -235,7 +273,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
           if (!g) { all = false; break; }
           sum += g;
         }
-        if (all) best = Math.max(best, k.w * 0.7 * (sum / tokens.length));
+        if (all) take(k.w * 0.7 * (sum / tokens.length), k.al);
       }
     }
     return best;
@@ -249,7 +287,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     for (var i = 0; i < INDEX.length; i++) {
       var e = INDEX[i];
       var sc = scoreEntity(e, nq, tokens, raw);
-      if (sc > 0) out.push({ e: e, score: sc });
+      if (sc > 0) out.push({ e: e, score: sc, al: e._m });
     }
     var strong = out.filter(function (r) { return r.score >= 60; }).length;
     if (strong < 3 && nq.length >= 4) {
@@ -268,6 +306,21 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
           if (!ok) { allOk = false; break; }
         }
         if (allOk) { out.push({ e: ent, score: 22 }); added++; }
+      }
+    }
+    // go sai mot chut so voi cach viet khac (vd: hypertention -> hypertension)
+    if (nq.length >= 6) {
+      var seen2 = new Set(out.map(function (r) { return r.e; }));
+      var added2 = 0, qc = compact(q);
+      for (var x2 = 0; x2 < INDEX.length && added2 < 3; x2++) {
+        var e2 = INDEX[x2];
+        if (seen2.has(e2) || !e2.alias) continue;
+        var ok2 = false;
+        for (var a2 = 0; a2 < e2.alias.length && !ok2; a2++) {
+          var ca = compact(e2.alias[a2]);
+          if (ca.length >= 6 && editDist(qc, ca, 2) <= 2) ok2 = true;
+        }
+        if (ok2) { out.push({ e: e2, score: 21, al: e2.alias[0] }); seen2.add(e2); added2++; }
       }
     }
     out.sort(function (a, b) { return b.score - a.score || a.e.name.localeCompare(b.e.name, 'vi'); });
@@ -308,16 +361,17 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
         else codeHtml = '<span class="code">' + (e.type === 'trieu-chung' ? 'Rx' : e.type === 'benh' ? 'BYT' : '★') + '</span>';
         var hanHtml = e.type === 'huyet' && e.han ? '<span class="han">' + esc(e.han) + '</span>' : '';
         var cntHtml = e.type === 'huyet' ? '' : '<span class="n">' + esc(e.sub) + '</span>';
+        var alHtml = (r.al && norm(r.al) !== norm(e.name) && norm(r.al) !== norm(q)) ? '<span class="alq">' + esc(r.al) + '</span>' : '';
         html += '<button type="button" class="row" data-i="' + idx + '" role="option">' + codeHtml +
           '<span class="t"><b>' + highlight(e.name, q) + '</b>' + (e.type === 'huyet' ? '<span>' + esc(e.sub) + '</span>' : '') + '</span>' +
-          hanHtml + cntHtml + '</button>';
+          hanHtml + alHtml + cntHtml + '</button>';
       });
     });
     if (flat.length) {
       html += '<button type="button" class="row all" data-all="1">Xem tất cả kết quả cho “' + esc(q) + '” →</button>';
       html += '<div class="tip">Chạm để mở · dùng ↑↓ và Enter trên bàn phím</div>';
     } else {
-      html += '<div class="empty">Không tìm thấy “' + esc(q) + '”. Thử tên huyệt không dấu (vd: <b>hop coc</b>), mã (vd: <b>LI4</b>) hoặc triệu chứng (vd: <b>mat ngu</b>).</div>';
+      html += '<div class="empty">Không tìm thấy “' + esc(q) + '”. Thử tên huyệt không dấu (vd: <b>hop coc</b>), mã (vd: <b>LI4</b>), triệu chứng (vd: <b>mat ngu</b>) hoặc tiếng Anh (vd: <b>insomnia</b>, <b>high blood pressure</b>).</div>';
     }
     return { html: html, flat: flat };
   }
@@ -744,7 +798,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
       '<h1>Tra cứu <em>Huyệt Vị</em></h1>' +
       '<p>Từ điển huyệt đạo Đông y · Chi tiết, rõ ràng, tra cứu trong một chạm</p>' +
       '<div class="searchbox" id="bigSearch"><div class="searchbar">' + IC.search +
-      '<input id="qBig" type="search" placeholder="Tìm huyệt, mã, bệnh…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm kiếm huyệt vị">' +
+      '<input id="qBig" type="search" placeholder="Tìm huyệt, mã, bệnh… (English OK: headache, insomnia)" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm kiếm huyệt vị">' +
       '<button class="xbtn" id="qBigX" type="button" hidden aria-label="Xoá">x</button>' +
       '<button class="go" id="qBigGo" type="button">Tìm</button></div>' +
       '<div class="sug" id="sugBig" hidden></div></div>' +
@@ -1441,7 +1495,7 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
         html += plist(arr.map(function (r) { return r.e.n; }), q);
       } else if (t === 'trieu-chung') {
         html += '<div class="group">' + arr.map(function (r) {
-          return '<a class="grow" href="#/trieu-chung/' + esc(r.e.id) + '"><span class="gi">' + esc(r.e.n.so) + '</span><span class="gt"><b>' + esc(r.e.name) + '</b><span>' + esc((r.e.n.biet || []).slice(0, 4).join(' · ')) + '</span></span>' + IC.chev + '</a>';
+          return '<a class="grow" href="#/trieu-chung/' + esc(r.e.id) + '"><span class="gi">' + esc(r.e.n.so) + '</span><span class="gt"><b>' + esc(r.e.name) + '</b><span>' + esc((r.e.n.biet || []).slice(0, 4).join(' · ')) + (r.al ? ' · khớp “' + esc(r.al) + '”' : '') + '</span></span>' + IC.chev + '</a>';
         }).join('') + '</div>';
       } else if (t === 'benh') {
         html += '<div class="group">' + arr.map(function (r) {
@@ -2325,6 +2379,11 @@ var RANKS = window.HUYET_RANKS || { tc: {}, benh: {}, khu: {} };
     return out.slice(0, 12);
   }
   window.__rel = { why: relWhy, phrases: phrasesOf };
+  window.__search = function (q) {
+    return searchAll(q).slice(0, 8).map(function (r) {
+      return { type: r.e.type, id: r.e.id, name: r.e.name, score: Math.round(r.score), al: r.al || null };
+    });
+  };
   function teacherVideoHits(ten, aliases, id) {
     var phrases = phrasesOf(id, ten, aliases);
     if (!phrases.length) return [];

@@ -1526,3 +1526,7 @@ body.a2hs-open{overflow:hidden}
   color:#fff;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.34);
   background:rgba(255,255,255,.12)}
 .nh-more:hover{background:rgba(255,255,255,.22)}
+/* nhan "khop theo cach viet khac" trong goi y tim kiem */
+.row .alq{font-size:9.5px;font-weight:700;letter-spacing:.02em;color:var(--brand);
+  background:rgba(20,98,74,.10);border:1px solid rgba(20,98,74,.22);border-radius:999px;
+  padding:1px 7px;margin-left:6px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
